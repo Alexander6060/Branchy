@@ -82,7 +82,8 @@ struct CreateRepository: View {
                 }
                 let args =
                     try cloning ? ["clone", "--", validatedRemote(source), path] : ["init", "-b", "main", "--", path]
-                _ = try await Git.run(args, at: folder)
+                let directory = folder
+                _ = try await GitActivity.shared.writing { try await Git.run(args, at: directory) }
                 dismiss()
                 library.add([path])
             } catch { self.error = error.localizedDescription }

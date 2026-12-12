@@ -18,6 +18,7 @@ struct Preferences: View {
         case general = "General"
         case menu = "Menu Bar"
         case discovery = "Discovery"
+        case updates = "Updates"
     }
     @State private var pane: Pane = .general
 
@@ -35,6 +36,7 @@ struct Preferences: View {
                     switch pane {
                     case .general: general
                     case .menu: menu
+                    case .updates: UpdatePreferences()
                     case .discovery:
                         Text("Skip these folders when scanning and opening repositories.").foregroundStyle(
                             Color.branchyDetail)
@@ -43,7 +45,7 @@ struct Preferences: View {
                 }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(width: 530, height: 408)
+        .frame(width: 588, height: 408)
         .toggleStyle(BranchyToggle(trailing: true)).buttonStyle(BranchyButton()).controlSize(.small)
         .background(Color.branchyCanvas)
     }

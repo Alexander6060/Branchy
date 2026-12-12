@@ -54,16 +54,18 @@ enum Git {
         at path: String, expectedBranch: String?,
         _ operation: @escaping @Sendable () async throws -> String
     ) async throws -> String {
-        let key = try await commonDirectory(path)
-        return try await queue.perform(key) {
-            try Task.checkCancellation()
-            guard try await commonDirectory(path) == key else {
-                throw BranchyError("This repository has moved. Refresh before continuing.")
+        try await GitActivity.shared.writing {
+            let key = try await commonDirectory(path)
+            return try await queue.perform(key) {
+                try Task.checkCancellation()
+                guard try await commonDirectory(path) == key else {
+                    throw BranchyError("This repository has moved. Refresh before continuing.")
+                }
+                if let expectedBranch, try await currentBranch(path) != expectedBranch {
+                    throw BranchyError("The checked-out branch changed. Refresh before continuing.")
+                }
+                return try await operation()
             }
-            if let expectedBranch, try await currentBranch(path) != expectedBranch {
-                throw BranchyError("The checked-out branch changed. Refresh before continuing.")
-            }
-            return try await operation()
         }
     }
 }

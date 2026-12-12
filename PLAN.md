@@ -4,7 +4,7 @@
 
 Developers using several repositories and worktrees need to answer two questions quickly. Where is this branch open? Which folder will this action affect? The app opens the graph in Branchy, keeps other checkouts intact, and makes Finder, editor and terminal launches explicit.
 
-The current build is **0.1.0** for macOS 14 and later. It focuses on local repositories, worktrees and standard Git transports. The target for public releases is a signed, notarized app archive distributed through GitHub Releases. Source builds use a single Swift package and an ad hoc signature. The license is MIT.
+The current build is **0.2.0** for macOS 14 and later. It focuses on local repositories, worktrees and standard Git transports. The target for public releases is a signed, notarized app archive distributed through GitHub Releases. Source builds use a single Swift package and an ad hoc signature. The license is MIT.
 
 ## Current implementation
 
@@ -18,6 +18,10 @@ The current build is **0.1.0** for macOS 14 and later. It focuses on local repos
 | Integrate and recover | Fetch, fast-forward, merge, squash, rebase, cherry-pick, revert, reset and use interactive rebase on linear ranges. Browse stashes, tags, remotes, recovery refs and the selected worktree's reflog. |
 
 See [local Git and worktrees](docs/git-engine.md) for behavior and design targets.
+
+## Software updates
+
+The 0.2.0 build starts daily checks from a signed Sparkle feed. Installation waits for quit and active Git writes. See [release signing and publication](docs/development.md#publish-a-signed-update).
 
 ## Verification and release gates
 

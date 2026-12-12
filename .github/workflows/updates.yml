@@ -1,0 +1,46 @@
+name: Publish signed update
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag to retry
+        required: true
+        type: string
+
+concurrency: branchy-update-feed
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'Alexander6060/Branchy' && !github.event.release.prerelease
+    runs-on: macos-15
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Download stable release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+          gh release download "$TAG" --dir dist --pattern 'appcast.xml' --pattern 'Branchy-macOS-universal.zip'
+      - name: Verify signed feed, archive and packaged version
+        run: Scripts/verify-update.sh dist "$TAG"
+      - name: Update the feed only if the previous copy is unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/appcast.xml" \
+            -f branch=main -f message="Publish signed update for $TAG" \
+            -f sha="$(git rev-parse HEAD:appcast.xml)" \
+            -f content="$(base64 <dist/appcast.xml | tr -d '\n')" --silent

@@ -5,11 +5,17 @@ enum WorkspaceSession: String, Codable { case main }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let deferred = GitActivity.shared.deferQuitIfBusy { sender.reply(toApplicationShouldTerminate: true) }
+        return deferred ? .terminateLater : .terminateNow
+    }
 }
 
 @main
 struct BranchyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @StateObject private var updates = SoftwareUpdates()
     @StateObject private var library = Library()
     @State private var quickActions = false
     @Environment(\.openWindow) private var openWindow
@@ -63,6 +69,9 @@ struct BranchyApp: App {
         .defaultSize(width: 1390, height: 845)
         .windowStyle(.hiddenTitleBar)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…", action: updates.check).disabled(!updates.canCheck)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Show Branchy") { openWindow(value: WorkspaceSession.main) }
                 Group {
@@ -137,7 +146,7 @@ struct BranchyApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            Preferences().environmentObject(library).branchyChrome()
+            Preferences().environmentObject(library).environmentObject(updates).branchyChrome()
                 .preferredColorScheme(appearance == 0 ? nil : appearance == 1 ? .light : .dark)
         }
     }

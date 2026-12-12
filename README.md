@@ -12,7 +12,9 @@ A native macOS Git client for developers working across multiple repositories an
 
 You need **macOS 14 or later** and a recent version of Git. Download `Branchy-macOS-universal.zip` for Apple Silicon or Intel, unzip it and move **Branchy.app** to Applications.
 
-**Version 0.1.0 is ad hoc signed and has not been notarized by Apple.** macOS may block the downloaded app. You can [build it locally](#build-from-source) using Xcode.
+The first release (0.1.0) is ad hoc signed and has no Apple notarization. If macOS blocks it, you can [build locally](#build-from-source).
+
+**Updates from 0.2.0 onward** run daily and install when you quit. Choose **Branchy → Check for Updates…** to update now, or change the defaults in **Settings → Updates**. Users of 0.1.0 need to [replace the app once](docs/guide.md#software-updates) when the first updater-enabled release ships.
 
 ## Switch tasks
 
@@ -32,7 +34,7 @@ Close the window with **⌘W** to keep Branchy in the menu bar. From there you c
 
 ## Build from source
 
-Use Xcode with Swift 5.10 or later. Branchy uses SwiftUI, AppKit and the Git executable on your Mac. It has no third-party Swift dependencies.
+Use Xcode with Swift 5.10 or later. Branchy uses SwiftUI, AppKit and the Git executable on your Mac. Swift Package Manager fetches [Sparkle](https://sparkle-project.org/) for signed updates.
 
 ```sh
 git clone https://github.com/Alexander6060/Branchy.git

@@ -31,7 +31,9 @@ fi
 ditto -c -k --sequesterRsrc --keepParent "$app" "$stage/$archive"
 ditto -x -k "$stage/$archive" "$stage/verify"
 restored="$stage/verify/Branchy.app"
-codesign --verify --strict --all-architectures "$restored"
+codesign --verify --deep --strict --all-architectures "$restored"
+test -x "$restored/Contents/Frameworks/Sparkle.framework/Autoupdate"
+test -x "$restored/Contents/Frameworks/Sparkle.framework/Updater.app/Contents/MacOS/Updater"
 archs="$(lipo -archs "$restored/Contents/MacOS/Branchy")"
 if [[ " $archs " != *" arm64 "* || " $archs " != *" x86_64 "* ]]; then
   echo "Expected a universal executable. Found $archs." >&2

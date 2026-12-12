@@ -19,6 +19,26 @@ For a notarized release, set `BRANCHY_SIGNING_IDENTITY` to your Developer ID App
 
 See [release scope and validation](../PLAN.md) for the manual test plan.
 
+## Publish a signed update
+
+Branchy uses [Sparkle 2](https://sparkle-project.org/documentation/) for in-app updates. The initial signed [appcast](../appcast.xml) contains no releases. GitHub Actions publishes a new entry only for a verified, stable GitHub Release. Pushing code alone leaves the update channel unchanged.
+
+1. Increment both version fields in [Info.plist](../Scripts/Info.plist). Use a three-part release number and a strictly increasing integer build. Commit and push to `main`. Wait for the macOS workflow to pass.
+2. Prepare a nonempty plain-text notes file outside the checkout. The same notes appear in the update prompt and on GitHub.
+3. From a clean checkout on the signing Mac, with the GitHub CLI authenticated, run **one** of the commands below. Each publishes immediately.
+
+```sh
+Scripts/release.sh /path/to/notes.txt --notarize
+# For a build without Apple notarization, omit the flag.
+Scripts/release.sh /path/to/notes.txt
+```
+
+The script builds a universal ZIP, signs the final archive and feed, verifies both, and publishes the GitHub release with checksums. Sparkle’s Ed25519 key is in the signing Mac’s login Keychain under account `io.github.alexander6060.Branchy`. Protect a backup using [Sparkle’s key management instructions](https://sparkle-project.org/documentation/). Keep the private key out of Git and CI. Loss of the key can require users to reinstall. Developer ID signing and Apple notarization are separate from update signatures. Ad hoc builds include a library validation exception for the embedded framework. Developer ID builds sign the nested helpers with the app’s identity.
+
+The [publish workflow](../.github/workflows/updates.yml) downloads the latest stable release, checks both signatures, build number, versioned URL, architectures and app metadata, then updates only `appcast.xml` on `main`. Pull this commit before the next release. If publication fails, the previous signed feed stays live. Fix the cause and retry **Publish signed update** in Actions with the release tag. The workflow needs permission to write that file.
+
+Run `Scripts/package.sh` followed by `Scripts/test-updates.sh` to exercise signing and rejection cases locally with a temporary key. Neither command publishes. Forks should change the bundle ID, feed URL, repository links and signing key before distributing their own builds.
+
 ## Design checks
 
 The optional project Codex hooks run when Impeccable is installed or linked at `.agents/skills/impeccable`. Local links and hook consent stay outside Git. Review the packaged Mac app against the [design guide](../DESIGN.md). The web checks do not inspect SwiftUI.

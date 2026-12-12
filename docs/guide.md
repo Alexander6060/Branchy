@@ -36,6 +36,18 @@ Discovery reads Git metadata locally without fetching or running Git. Once you o
 
 If Git hides edits through `assume-unchanged` or `skip-worktree`, Branchy may ask you to inspect those files and clear their flags before continuing. Absent files in sparse checkouts are allowed.
 
+## Software updates
+
+**Coming from 0.1.0?** That version has no updater. Once version 0.2.0 or later appears in [Releases](https://github.com/Alexander6060/Branchy/releases), quit Branchy with ⌘Q, unzip the universal download and replace Branchy.app in Applications. Your projects, settings and drafts stay in place.
+
+In 0.2.0 and later, open **Settings → Updates** to see the version and last check time. Daily checks and automatic installation are on by default. Closing the window leaves Branchy running in the menu bar. Quit with ⌘Q to finish a downloaded update. Active Git writes finish first.
+
+- Turn off automatic installation to review release notes before downloading.
+- Turn off daily checks to use only **Branchy → Check for Updates…**. Manual checks let you install and relaunch immediately.
+- If an update cannot be verified, keep your current copy and try again later.
+
+Checks contact GitHub for the signed release feed. Sparkle system profiling is disabled. Branchy sends no repository names, paths, or Git credentials to the update service.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
