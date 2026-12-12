@@ -32,6 +32,7 @@ struct HistoryInspector<MenuContent: View>: View {
     @State private var files: [HistoryFile]?
     @State private var detail = ""
     @State private var expanded = false
+    @State private var showDetached = false
     @State private var error = ""
     private var commit: HistoryCommit { row.commit }
 
@@ -151,24 +152,28 @@ struct HistoryInspector<MenuContent: View>: View {
                             .modifier(HoverRow()).help("Go to \(parent)")
                     }
                 }
-                ForEach(row.worktrees) { tree in
-                    GridRow {
-                        Text("Worktree").foregroundStyle(Color.branchyDetail)
-                        Button {
-                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: tree.path)])
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "folder")
-                                Text(verbatim: URL(fileURLWithPath: tree.path).lastPathComponent).lineLimit(1)
-                                Image(systemName: "arrow.up.right").font(.caption)
-                            }
-                        }
-                        .buttonStyle(.plain).foregroundStyle(Color.branchyAccent).modifier(HoverRow())
-                        .help("Reveal \(tree.path) in Finder")
-                    }
-                }
+                WorktreeSections(
+                    groups: WorktreeGroups(row.worktrees), isExpanded: $showDetached, row: worktree
+                )
             }
             .font(.callout)
+        }
+    }
+
+    private func worktree(_ tree: Checkout) -> some View {
+        GridRow {
+            Text("Worktree").foregroundStyle(Color.branchyDetail)
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: tree.path)])
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "folder")
+                    Text(verbatim: URL(fileURLWithPath: tree.path).lastPathComponent).lineLimit(1)
+                    Image(systemName: "arrow.up.right").font(.caption)
+                }
+            }
+            .buttonStyle(.plain).foregroundStyle(Color.branchyAccent).modifier(HoverRow())
+            .help("Reveal \(tree.path) in Finder")
         }
     }
 

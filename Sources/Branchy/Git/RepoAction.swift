@@ -150,18 +150,42 @@ struct RepoAction: Identifiable {
 
     private func protectCheckout() async throws {
         guard !tree.bare,
-            [.remove, .checkout, .merge, .rebase, .pull, .stash, .apply, .pop].contains(kind)
+            [.checkout, .merge, .rebase, .pull, .stash, .apply, .pop].contains(kind)
                 || ([.branch, .fromMain].contains(kind) && option)
         else { return }
         let admin = try await Git.line(["rev-parse", "--absolute-git-dir"], at: path)
+        try await checkLocalState(at: admin)
+        if tree.detached && [.checkout, .branch, .fromMain].contains(kind) {
+            try await Git.saveRecovery(tree.head, at: path)
+        }
+    }
+
+    private func checkLocalState(at admin: String) async throws {
         guard PendingOperation.read(at: admin) == nil else {
             throw BranchyError("Finish or abort the current Git operation in Changes before continuing.")
         }
         try await Git.protectSkippedFiles(at: path)
-        if kind == .remove { try await requireClean(includeIgnored: true) }
-        if tree.detached && [.checkout, .branch, .fromMain, .remove].contains(kind) {
-            try await Git.saveRecovery(tree.head, at: path)
+    }
+
+    private func removeWorktree() async throws {
+        guard let identity = tree.identity, identity.admin != identity.common, !tree.bare else {
+            throw BranchyError("Only a linked worktree can be removed.")
         }
+        func checkRemoval() async throws {
+            guard !Checkout.isBisecting(at: identity.admin) else {
+                throw BranchyError("Finish the bisect in Terminal before removal.")
+            }
+            try await checkLocalState(at: identity.admin)
+            try await requireClean(includeIgnored: true)
+        }
+        try await checkRemoval()
+        if tree.detached {
+            try await Git.saveRecovery(tree.head, at: path)
+            // A reference-transaction hook can change the checkout or leave ignored files behind.
+            try await verifyCheckout()
+            try await checkRemoval()
+        }
+        _ = try await Git.run(["worktree", "remove", "--", path], at: path)
     }
 
     private func requireClean(includeIgnored: Bool = false) async throws {
@@ -292,7 +316,7 @@ struct RepoAction: Identifiable {
             try await run(flags + ["--", remote, spec])
             if kind == .publish { try await setPublishedUpstream() }
         case .remove:
-            try await run(["worktree", "remove", "--", path])
+            try await removeWorktree()
         case .move:
             try await run(["worktree", "move", "--", path, destination])
         case .lock, .unlock:

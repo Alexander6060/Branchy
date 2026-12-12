@@ -263,15 +263,34 @@ final class Library: ObservableObject {
         }
     }
 
-    func perform(_ action: RepoAction, directPush: Bool = false) {
+    private func beginOperation(_ progress: String) -> Bool {
         guard !working, !loading else {
             failure = "Wait for the current operation and try again."
-            return
+            return false
         }
         toast?.cancel()
         working = true
-        message = action.progress
+        message = progress
         invalidateRefresh()
+        return true
+    }
+
+    func perform(_ cleanup: DetachedCleanup) {
+        guard !cleanup.candidates.isEmpty, beginOperation("Deleting clean detached worktrees…") else { return }
+        Task {
+            let report = await cleanup.execute()
+            working = false
+            refresh(all: true)
+            let summary = "Deleted \(report.removed) detached worktree\(report.removed == 1 ? "" : "s")."
+            notify(summary)
+            if !report.failures.isEmpty {
+                failure = summary + " Couldn’t remove these folders.\n\n" + report.failures.joined(separator: "\n\n")
+            }
+        }
+    }
+
+    func perform(_ action: RepoAction, directPush: Bool = false) {
+        guard beginOperation(action.progress) else { return }
         Task {
             do {
                 var action = action

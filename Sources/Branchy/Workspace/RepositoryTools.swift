@@ -52,6 +52,7 @@ private struct RepositoryPane: View {
     let tree: Checkout
     @EnvironmentObject private var library: Library
     @State private var query = ""
+    @State private var showDetached = false
     @State private var rows: [RepositoryRecord]?
     @State private var issue: String?
     @State private var preview: RepositoryRecord?
@@ -131,10 +132,14 @@ private struct RepositoryPane: View {
             if matches.isEmpty {
                 empty(filtered: !filter.isEmpty)
             } else {
+                let groups = WorktreeGroups(matches, searching: !filter.isEmpty)
                 RepositoryActionList {
-                    ForEach(matches) { checkout in
+                    WorktreeSections(groups: groups, isExpanded: $showDetached) { checkout in
                         WorktreeRow(repo: repo, tree: checkout)
                         Divider()
+                    } actions: {
+                        Spacer()
+                        DeleteCleanDetachedWorktrees(repo: repo).padding(.trailing, 8)
                     }
                 }
             }

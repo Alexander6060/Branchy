@@ -318,6 +318,108 @@ final class RepoActionTests: XCTestCase {
         XCTAssertEqual(recovery, detached.head)
     }
 
+    func testDetachedRemovalRechecksBranchHeadAndLocalFiles() async throws {
+        let linked = parent.appendingPathComponent("Review").path
+        try await git("worktree", "add", "--detach", linked)
+        let snapshot = try await load()
+        let tree = try XCTUnwrap(snapshot.trees.first(where: \.detached))
+        let remove = RepoAction(.remove, tree)
+        try await git("-C", linked, "switch", "-c", "keep")
+        await expectFailure(remove)
+        try await git("-C", linked, "switch", "--detach")
+        try await git("-C", linked, "commit", "--allow-empty", "-m", "Later commit")
+        await expectFailure(remove)
+
+        let updated = try await load()
+        let fresh = try XCTUnwrap(updated.trees.first(where: \.detached))
+        try await git("worktree", "lock", linked)
+        await expectFailure(RepoAction(.remove, fresh))
+        try await git("worktree", "unlock", linked)
+        let file = linked + "/notes"
+        try "keep".write(toFile: file, atomically: true, encoding: .utf8)
+        await expectFailure(RepoAction(.remove, fresh))
+        try await git("-C", linked, "add", "-f", "notes")
+        await expectFailure(RepoAction(.remove, fresh))
+        XCTAssertEqual(try String(contentsOfFile: file, encoding: .utf8), "keep")
+    }
+
+    func testDetachedCleanupPreservesBisectEvenIfHeadHasNotChanged() async throws {
+        for i in 1...4 { try await git("commit", "--allow-empty", "-m", "Step \(i)") }
+        let linked = parent.appendingPathComponent("Bisect").path
+        try await git("worktree", "add", "--detach", linked, "main~2")
+        let snapshot = try await load()
+        let before = try XCTUnwrap(snapshot.trees.first(where: \.detached))
+        try await git("-C", linked, "bisect", "start", "main", "main~4")
+        let active = try await load()
+        let during = try XCTUnwrap(active.trees.first(where: \.detached))
+        XCTAssertEqual(during.head, before.head)
+        XCTAssertEqual(during.changes, 0)
+        XCTAssertNotNil(during.worktreeRemovalBlock)
+        XCTAssertTrue(DetachedCleanup(active).candidates.isEmpty)
+        await expectFailure(RepoAction(.remove, before))
+        let log = try await git("-C", linked, "bisect", "log")
+        XCTAssertTrue(log.contains("bisect start"))
+        try await git("-C", linked, "bisect", "reset")
+        let finished = try await load()
+        XCTAssertEqual(DetachedCleanup(finished).candidates.count, 1)
+    }
+
+    func testDetachedRemovalRechecksIgnoredFilesCreatedByRecoveryHook() async throws {
+        let linked = parent.appendingPathComponent("Review").path
+        try await git("worktree", "add", "--detach", linked)
+        try "secret\n".write(toFile: path + "/.git/info/exclude", atomically: true, encoding: .utf8)
+        let hooks = parent.appendingPathComponent("hooks")
+        try FileManager.default.createDirectory(at: hooks, withIntermediateDirectories: true)
+        let hook = hooks.appendingPathComponent("reference-transaction")
+        let script = """
+            #!/bin/sh
+            if [ "$1" = committed ] && grep -q 'refs/branchy/recovery/' ; then
+                printf keep > secret
+            fi
+            """
+        try script.write(to: hook, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+        try await git("config", "core.hooksPath", hooks.path)
+        let snapshot = try await load()
+        let tree = try XCTUnwrap(snapshot.trees.first(where: \.detached))
+        await expectFailure(RepoAction(.remove, tree))
+        XCTAssertEqual(try String(contentsOfFile: linked + "/secret", encoding: .utf8), "keep")
+    }
+
+    func testCleanupOnlyDeletesCleanDetachedLinksFromTheSnapshotAndReportsFailures() async throws {
+        func folder(_ name: String) -> String { parent.appendingPathComponent(name).path }
+        try await git("switch", "--detach")
+        try await git("worktree", "add", "-b", "topic", folder("Topic"))
+        for name in ["Alpha", "Beta", "Dirty", "Ignored", "Locked", "Switched", "Zulu"] {
+            try await git("worktree", "add", "--detach", folder(name))
+        }
+        try await git("worktree", "lock", folder("Locked"))
+        try "keep".write(toFile: folder("Dirty/notes"), atomically: true, encoding: .utf8)
+        try "secret\n".write(toFile: path + "/.git/info/exclude", atomically: true, encoding: .utf8)
+        try "keep".write(toFile: folder("Ignored/secret"), atomically: true, encoding: .utf8)
+        try await git("-C", folder("Zulu"), "commit", "--allow-empty", "-m", "Unreferenced")
+        let snapshot = try await Repository.load(path: path, exclusions: [folder("Beta")])
+        let cleanup = DetachedCleanup(snapshot)
+        let eligible = ["Alpha", "Ignored", "Switched", "Zulu"]
+        XCTAssertEqual(cleanup.candidates.map(\.path), eligible.map { Discovery.canonical(folder($0)) })
+        try await git("-C", folder("Switched"), "switch", "-c", "new-branch")
+        try await git("worktree", "add", "--detach", folder("Late"))
+
+        let report = await cleanup.execute()
+        XCTAssertEqual(report.removed, 2)
+        XCTAssertEqual(report.failures.count, 2)
+        XCTAssertTrue(report.failures.contains { $0.contains("/Ignored") && $0.contains("ignored") })
+        XCTAssertTrue(report.failures.contains { $0.contains("/Switched") && $0.contains("branch changed") })
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder("Alpha")))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder("Zulu")))
+        let remaining = try await load()
+        let expected = ["Beta", "Dirty", "Ignored", "Late", "Local", "Locked", "Switched", "Topic"]
+        XCTAssertEqual(Set(remaining.trees.map(\.path)), Set(expected.map { Discovery.canonical(folder($0)) }))
+        let recovery = try await git("for-each-ref", "--format=%(objectname)", "refs/branchy/recovery")
+        let removed = cleanup.candidates.filter { $0.path.hasSuffix("/Alpha") || $0.path.hasSuffix("/Zulu") }
+        XCTAssertEqual(Set(recovery.components(separatedBy: "\n")), Set(removed.map(\.head)))
+    }
+
     func testRedirectedWorktreePointerRequiresNewApproval() async throws {
         let linked = parent.appendingPathComponent("One").path
         let other = parent.appendingPathComponent("Two").path

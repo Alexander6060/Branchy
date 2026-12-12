@@ -138,14 +138,32 @@ struct Sidebar: View {
                 Button("Forget in Branchy") { library.forget(repo) }.disabled(library.working || library.loading)
             }
             if expanded {
-                ForEach(match.trees) { tree in
-                    row(tree, repo: repo, last: match.trees.last?.id == tree.id)
-                }
+                SidebarWorktrees(repo: repo, groups: match.worktrees)
             }
         }
     }
+}
 
-    private func row(_ tree: Checkout, repo: Repository, last: Bool) -> some View {
+private struct SidebarWorktrees: View {
+    let repo: Repository
+    let groups: WorktreeGroups
+    @EnvironmentObject private var library: Library
+    @State private var showDetached = false
+
+    var body: some View {
+        WorktreeSections(groups: groups, isExpanded: $showDetached) { tree in
+            HStack(spacing: 0) {
+                row(tree, last: groups.regular.last?.id == tree.id || groups.detached.last?.id == tree.id)
+                if tree.detached && repo.trees.first?.id != tree.id && tree.ready {
+                    DeleteDetachedWorktree(tree: tree)
+                        .labelStyle(.iconOnly).controlSize(.small)
+                }
+            }
+        }
+        .padding(.leading, 13)
+    }
+
+    private func row(_ tree: Checkout, last: Bool) -> some View {
         let active = tree.path == library.selection
         return Button {
             library.select(tree.path)
@@ -179,7 +197,7 @@ struct Sidebar: View {
                 }
             }.padding(.horizontal, 8).contentShape(Rectangle())
         }
-        .modifier(HoverRow(selected: active)).padding(.leading, 13)
+        .modifier(HoverRow(selected: active))
         .help(tree.path).contextMenu { WorktreeActions(repo: repo, tree: tree) }
         .accessibilityAddTraits(active ? .isSelected : [])
     }
@@ -187,19 +205,20 @@ struct Sidebar: View {
 
 struct ProjectMatch: Identifiable {
     let repo: Repository
-    let trees: [Checkout]
+    let worktrees: WorktreeGroups
     let refs: [BranchRef]
     var id: String { repo.id }
 
     init?(_ repo: Repository, search: String, branches: Bool = false, remote: Bool = false) {
         self.repo = repo
         let all = search.isEmpty || repo.name.localizedCaseInsensitiveContains(search)
-        trees =
+        let matches =
             all
             ? repo.trees
             : repo.trees.filter {
                 $0.label.localizedCaseInsensitiveContains(search) || $0.path.localizedCaseInsensitiveContains(search)
             }
+        worktrees = WorktreeGroups(matches, searching: !all)
         if branches || remote {
             let busy = Set(repo.trees.map(\.branch))
             refs = repo.refs.filter {
@@ -209,6 +228,6 @@ struct ProjectMatch: Identifiable {
         } else {
             refs = []
         }
-        if trees.isEmpty && refs.isEmpty { return nil }
+        if matches.isEmpty && refs.isEmpty { return nil }
     }
 }

@@ -161,16 +161,17 @@ private struct HistoryTableRow: View {
     }
 
     @ViewBuilder private var decoration: some View {
-        if head || primaryRef != nil || !row.worktrees.isEmpty {
+        let worktrees = row.worktrees.filter { !$0.detached }
+        if head || primaryRef != nil || !worktrees.isEmpty {
             let color: Color = head ? .branchyAccent : HistoryLanes.color(row.graph.lane)
             let icon = primaryRef?.kind.icon ?? (head ? "scope" : "folder")
             let title =
-                primaryRef?.name ?? (head ? "HEAD" : URL(fileURLWithPath: row.worktrees[0].path).lastPathComponent)
+                primaryRef?.name ?? (head ? "HEAD" : URL(fileURLWithPath: worktrees[0].path).lastPathComponent)
             HStack(spacing: 4) {
                 Image(systemName: icon).font(.system(size: 10, weight: .semibold))
                 Text(verbatim: title).truncationMode(.middle)
                 if row.refs.count > 1 { Text("+\(row.refs.count - 1)") }
-                if !head && !row.worktrees.isEmpty && primaryRef != nil {
+                if !head && !worktrees.isEmpty && primaryRef != nil {
                     Image(systemName: "folder").font(.system(size: 10))
                 }
             }
@@ -181,7 +182,7 @@ private struct HistoryTableRow: View {
             .frame(maxWidth: columns.decoration, alignment: .leading)
             .fixedSize(horizontal: true, vertical: true)
             .layoutPriority(1)
-            .help((row.refs.map(\.name) + row.worktrees.map(\.path)).joined(separator: "\n"))
+            .help((row.refs.map(\.name) + worktrees.map(\.path)).joined(separator: "\n"))
         }
     }
 

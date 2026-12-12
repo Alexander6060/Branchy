@@ -8,6 +8,7 @@ struct HistoryReferences: View {
     let includeAll: Bool
     let choose: (String) -> Void
     @State private var query = ""
+    @State private var showDetached = false
 
     var body: some View {
         let groups = Self.matching(tips.refs, query: query)
@@ -33,11 +34,11 @@ struct HistoryReferences: View {
                             option(ref.name, icon: ref.kind.icon, id: ref.id)
                         }
                     }
-                    if !detached.isEmpty {
-                        heading("Detached worktrees")
-                        ForEach(detached) { tree in
-                            option(tree.label, icon: "folder", id: tree.head).help(tree.path)
-                        }
+                    WorktreeSections(
+                        groups: WorktreeGroups(detached, searching: !query.isEmpty),
+                        isExpanded: $showDetached
+                    ) { tree in
+                        option(tree.label, icon: "folder", id: tree.head).help(tree.path)
                     }
                     if !query.isEmpty && groups.isEmpty && detached.isEmpty {
                         Text("No matching references").foregroundStyle(Color.branchyDetail).padding(8)

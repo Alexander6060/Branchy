@@ -57,6 +57,8 @@ struct WorktreeRow: View {
             if tree.locked { Image(systemName: "lock.fill").accessibilityLabel("Locked") }
             if let operation = tree.operation {
                 Text("\(operation.capitalized) in progress").foregroundStyle(Color.branchyIndigo).lineLimit(2)
+            } else if tree.bisecting {
+                Text("Bisect in progress").foregroundStyle(Color.branchyIndigo)
             } else if tree.changes > 0 {
                 Button {
                     library.select(tree.path, page: .changes)
@@ -90,26 +92,53 @@ struct WorktreeRow: View {
         }
         .buttonStyle(BranchyButton(.plain)).disabled(busy || tree.locked)
         .accessibilityLabel("Move Worktree \(tree.label)").help("Move worktree")
-        Button {
-            library.present(.remove, tree)
-        } label: {
-            Label("Remove", systemImage: "trash")
+        if tree.detached {
+            DeleteDetachedWorktree(tree: tree)
+        } else {
+            Button {
+                library.present(.remove, tree)
+            } label: {
+                Label("Remove", systemImage: "trash")
+            }
+            .buttonStyle(BranchyButton(.destructive))
+            .accessibilityLabel("Remove Worktree \(tree.label)")
+            .disabled(busy || tree.worktreeRemovalBlock != nil)
+            .help(tree.worktreeRemovalBlock ?? "Remove the worktree folder after review")
         }
-        .buttonStyle(BranchyButton(.destructive))
-        .accessibilityLabel("Remove Worktree \(tree.label)")
-        .disabled(busy || tree.worktreeRemovalBlock != nil)
-        .help(tree.worktreeRemovalBlock ?? "Remove the worktree folder after review")
     }
 }
 
-extension Checkout {
-    // Deletion still rechecks the Git state, including ignored files, at execution time.
-    var worktreeRemovalBlock: String? {
-        if let unavailable { return unavailable }
-        if bare { return "Bare repositories have no working folder to remove." }
-        if locked { return "Unlock this worktree before removal." }
-        if operation != nil { return "Finish or abort the current operation before removal." }
-        if changes > 0 { return "Commit or stash your changes before removal." }
-        return nil
+struct DeleteDetachedWorktree: View {
+    let tree: Checkout
+    @EnvironmentObject private var library: Library
+
+    var body: some View {
+        Button(role: .destructive) {
+            library.perform(RepoAction(.remove, tree))
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+        .buttonStyle(BranchyButton(.destructive))
+        .disabled(library.working || library.loading || !tree.detached || tree.worktreeRemovalBlock != nil)
+        .accessibilityLabel("Delete detached worktree at \(tree.path)")
+        .help(tree.worktreeRemovalBlock ?? "Delete \(tree.path) immediately and save its commit in Recovery")
+    }
+}
+
+struct DeleteCleanDetachedWorktrees: View {
+    let repo: Repository
+    @EnvironmentObject private var library: Library
+
+    var body: some View {
+        let cleanup = DetachedCleanup(repo)
+        Button(role: .destructive) {
+            library.perform(cleanup)
+        } label: {
+            Label("Delete all clean", systemImage: "trash")
+        }
+        .buttonStyle(BranchyButton(.destructive)).controlSize(.small)
+        .disabled(library.working || library.loading || cleanup.candidates.isEmpty)
+        .accessibilityLabel("Delete all clean detached worktrees in \(repo.name)")
+        .help("Delete clean, unlocked detached folders in \(repo.name) immediately. Save their commits in Recovery.")
     }
 }

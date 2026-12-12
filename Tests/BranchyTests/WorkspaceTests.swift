@@ -29,12 +29,48 @@ final class WorkspaceTests: XCTestCase {
         let repo = Repository(id: "/work/Orchard/.git", trees: [checkout], refs: refs, remotes: ["origin"])
         let expanded = try XCTUnwrap(ProjectMatch(repo, search: "", branches: true, remote: true))
         XCTAssertEqual(expanded.refs.map(\.name), ["feature", "origin/main"])
-        XCTAssertEqual(expanded.trees, [checkout])
+        XCTAssertEqual(expanded.worktrees.regular, [checkout])
         XCTAssertNil(ProjectMatch(repo, search: "feature"))
-        XCTAssertEqual(ProjectMatch(repo, search: "FeAture", branches: true)?.trees, [])
+        XCTAssertEqual(ProjectMatch(repo, search: "FeAture", branches: true)?.worktrees.regular, [])
         XCTAssertNil(ProjectMatch(repo, search: "origin", branches: true))
         XCTAssertEqual(ProjectMatch(repo, search: "origin", remote: true)?.refs.map(\.name), ["origin/main"])
-        XCTAssertEqual(ProjectMatch(repo, search: "orchard")?.trees, [checkout])
+        XCTAssertEqual(ProjectMatch(repo, search: "orchard")?.worktrees.regular, [checkout])
+    }
+
+    func testDetachedWorktreesCollapseWithoutChangingTheRepositoryOrHidingSearchMatches() throws {
+        let main = Checkout(path: "/work/Orchard", branch: "main")
+        let detached = Checkout(path: "/work/Review", head: "abcdef1234")
+        let linked = Checkout(path: "/work/Topic", branch: "topic")
+        let locked = Checkout(path: "/work/Archive", head: "abcdef1234", locked: true)
+        let repo = Repository(id: "/work/Orchard/.git", trees: [main, detached, linked, locked], refs: [], remotes: [])
+        let match = try XCTUnwrap(ProjectMatch(repo, search: ""))
+        XCTAssertEqual(match.worktrees.visible(showDetached: false), [main, linked])
+        XCTAssertEqual(match.worktrees.detached, [detached, locked])
+        XCTAssertEqual(match.worktrees.visible(showDetached: true), [main, linked, detached, locked])
+        XCTAssertEqual(match.repo.actionTarget(preferring: detached.path), detached)
+        XCTAssertEqual(ProjectMatch(repo, search: "Orchard")?.worktrees.regular, [main, linked])
+        XCTAssertEqual(ProjectMatch(repo, search: "review")?.worktrees.regular, [detached])
+        XCTAssertEqual(ProjectMatch(repo, search: "abcDEF")?.worktrees.regular, [detached, locked])
+    }
+
+    func testDetachedOnlyRepositoryStillHasADisclosureAndBareRepositoriesStayVisible() throws {
+        let tree = Checkout(path: "/work/Orchard", head: "abcdef1234")
+        let repo = Repository(id: "/work/Orchard/.git", trees: [tree], refs: [], remotes: [])
+        let match = try XCTUnwrap(ProjectMatch(repo, search: ""))
+        XCTAssertTrue(match.worktrees.visible(showDetached: false).isEmpty)
+        XCTAssertEqual(match.worktrees.detached, [tree])
+        let bare = Checkout(path: "/work/bare.git", bare: true)
+        XCTAssertEqual(WorktreeGroups([bare]).visible(showDetached: false), [bare])
+    }
+
+    func testQuickActionsBranchSearchIgnoresUndisplayedHashSuffixes() throws {
+        let main = Checkout(path: "/work/Orchard", head: "123456789db", branch: "main")
+        let detached = Checkout(path: "/work/Review", head: "123456789db")
+        let refs = BranchRef.parse("refs/heads/db\t\t\t3\t\t\n")
+        let repo = Repository(id: "/work/Orchard/.git", trees: [main, detached], refs: refs, remotes: [])
+        let match = try XCTUnwrap(ProjectMatch(repo, search: "db", branches: true))
+        XCTAssertEqual(match.refs.map(\.name), ["db"])
+        XCTAssertTrue(match.worktrees.visible(showDetached: true).isEmpty)
     }
 
     func testBranchActionsPreferTheActiveWorktreeEvenWhenOnlyABranchMatches() throws {
@@ -43,7 +79,7 @@ final class WorkspaceTests: XCTestCase {
         let refs = BranchRef.parse("refs/heads/feature/palette\t\t\t3\t\t\n")
         var repo = Repository(id: "/work/Orchard/.git", trees: [primary, linked], refs: refs, remotes: [])
         let match = try XCTUnwrap(ProjectMatch(repo, search: "palette", branches: true))
-        XCTAssertTrue(match.trees.isEmpty)
+        XCTAssertTrue(match.worktrees.regular.isEmpty)
         XCTAssertEqual(match.repo.actionTarget(preferring: linked.path), linked)
         XCTAssertEqual(match.repo.actionTarget(preferring: "/another/repo"), primary)
         repo.trees[1].unavailable = "Missing worktree"

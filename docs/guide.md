@@ -19,6 +19,8 @@ Discovery reads Git metadata locally without fetching or running Git. Once you o
 | Start from another commit | Select a commit in **History** and use the branch button above the graph. |
 | Keep two tasks open | Choose **New Worktree** and give the new checkout its own folder. Manage it under **Repository → Worktrees**. |
 
+Detached worktrees start collapsed. Expand **Detached worktrees** in the sidebar, **Repository → Worktrees**, Quick Actions, or ⌘K. You can also search for a folder to find it directly.
+
 ## Commit and sync
 
 **Changes** separates staged and unstaged files. A commit includes only staged content. The summary accepts 72 characters on one line and the optional description accepts 4,000. An oversized paste leaves the draft intact.
@@ -30,7 +32,9 @@ Discovery reads Git metadata locally without fetching or running Git. Once you o
 ## Remove and recover
 
 - **Branches → trash** deletes a free local branch using Git’s merged-branch check. Deleting a remote branch affects everyone using that remote. Check the destination before confirming.
-- **Repository → Worktrees → Remove** deletes the linked checkout directory and keeps its branch. Branchy protects the primary checkout and checks for locks, pending operations, edits, untracked files and ignored files.
+- For a detached linked worktree, click the **trash** button in the sidebar or **Delete** in **Repository → Worktrees**. One click saves its commit in Recovery and deletes that folder without a confirmation dialog. Right-click and choose **Remove Worktree…** if you want to review first.
+- To clean up one repository, clear the filter in **Repository → Worktrees**, expand **Detached worktrees**, and click **Delete all clean**. This includes the current checkout if it’s a clean detached link. Branchy saves each tip in Recovery and reports any folders it couldn’t remove.
+- For a linked worktree on a branch, **Repository → Worktrees → Remove** asks for confirmation and keeps the branch. Both paths protect the primary checkout and check for locks, pending operations (including `git bisect`), edits, untracked files and ignored files.
 - **Repository → Recovery** creates a branch from a saved commit or reflog entry. Branchy saves refs under `refs/branchy/recovery/` before local branch deletion, history rewrites and leaving detached tips. They retain commits until removed with Git. They cannot recover uncommitted files.
 - **Stash Apply** and **Pop** restore both the index and working files. A failed restore keeps the stash.
 
@@ -38,7 +42,7 @@ If Git hides edits through `assume-unchanged` or `skip-worktree`, Branchy may as
 
 ## Software updates
 
-**Coming from 0.1.0?** That version has no updater. Once version 0.2.0 or later appears in [Releases](https://github.com/Alexander6060/Branchy/releases), quit Branchy with ⌘Q, unzip the universal download and replace Branchy.app in Applications. Your projects, settings and drafts stay in place.
+**Coming from 0.1.0?** That version has no updater. Download the [latest universal build](https://github.com/Alexander6060/Branchy/releases/latest/download/Branchy-macOS-universal.zip), quit Branchy with ⌘Q, unzip the download and replace Branchy.app in Applications. Your projects, settings and drafts stay in place.
 
 In 0.2.0 and later, open **Settings → Updates** to see the version and last check time. Daily checks and automatic installation are on by default. Closing the window leaves Branchy running in the menu bar. Quit with ⌘Q to finish a downloaded update. Active Git writes finish first.
 

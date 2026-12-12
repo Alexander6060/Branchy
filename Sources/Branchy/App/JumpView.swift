@@ -5,6 +5,7 @@ struct JumpView: View {
     @Environment(\.closeBranchyDialog) private var dismiss
     @State private var query = ""
     @State private var selected: String?
+    @State private var showDetached = false
 
     private var matches: [Checkout] {
         library.ordered.flatMap { repo in
@@ -13,7 +14,8 @@ struct JumpView: View {
     }
 
     var body: some View {
-        let rows = matches
+        let groups = WorktreeGroups(matches, searching: !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        let rows = groups.visible(showDetached: showDetached)
         let target = rows.first { $0.path == selected } ?? rows.first
         VStack(alignment: .leading, spacing: 0) {
             Text("Jump to worktree").font(.system(size: 18, weight: .bold)).padding(.top, 18).padding(.horizontal, 18)
@@ -24,13 +26,13 @@ struct JumpView: View {
                 }
                 .onSubmit { if let target { open(target) } }.padding(16)
             Divider()
-            if rows.isEmpty {
+            if rows.isEmpty && groups.detached.isEmpty {
                 BranchyEmpty("No matching worktrees", systemImage: "folder")
             } else {
                 ScrollViewReader { scroll in
                     ScrollView {
-                        LazyVStack(spacing: 2) {
-                            ForEach(rows) { tree in
+                        LazyVStack(alignment: .leading, spacing: 2) {
+                            WorktreeSections(groups: groups, isExpanded: $showDetached) { tree in
                                 Button {
                                     open(tree)
                                 } label: {

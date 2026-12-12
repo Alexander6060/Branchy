@@ -11,6 +11,7 @@ struct QuickMenu: View {
     @AppStorage("showRemote") private var showRemote = true
     @State private var search = ""
     @State private var expanded = Set<String>()
+    @State private var expandedDetached = [String: Bool]()
 
     private var projects: [ProjectMatch] {
         library.ordered.compactMap { repo in
@@ -40,8 +41,11 @@ struct QuickMenu: View {
                 .padding(.horizontal, 14).padding(.bottom, 12)
                 .onSubmit {
                     guard let match = visible.first else { return }
-                    if let tree = match.trees.first {
+                    if let tree = match.worktrees.visible(showDetached: expandedDetached[match.id] == true).first {
                         library.select(tree.path)
+                    } else if !match.worktrees.detached.isEmpty {
+                        expandedDetached[match.id] = true
+                        return
                     } else if let branch = match.refs.first,
                         let target = match.repo.actionTarget(preferring: library.selection)
                     {
@@ -81,6 +85,7 @@ struct QuickMenu: View {
         .frame(width: 405).background(Color.branchyCanvas)
         .onAppear {
             search = ""
+            expandedDetached.removeAll()
             library.start()
             library.refresh(force: false, all: true)
         }
@@ -108,7 +113,9 @@ struct QuickMenu: View {
     private func menuHeight(_ matches: [ProjectMatch]) -> CGFloat {
         let rows = matches.reduce(0) { height, match in
             let refs = match.refs.isEmpty ? 0 : isExpanded(match) ? min(match.refs.count, 13) + 1 : 1
-            return height + 37 + match.trees.count * 48 + refs * 30
+            let trees = match.worktrees.visible(showDetached: expandedDetached[match.id] == true)
+            let disclosure = match.worktrees.detached.isEmpty ? 0 : 33
+            return height + 37 + trees.count * 48 + disclosure + refs * 30
         }
         return min(405, CGFloat(rows + 25))
     }
@@ -137,7 +144,10 @@ struct QuickMenu: View {
                 .accessibilityLabel("New worktree").help("New worktree")
             }
         }.buttonStyle(BranchyButton(.plain)).controlSize(.small).padding(.horizontal, 6).frame(height: 30)
-        ForEach(match.trees) { tree in
+        WorktreeSections(
+            groups: match.worktrees,
+            isExpanded: Binding(get: { expandedDetached[repo.id] == true }, set: { expandedDetached[repo.id] = $0 })
+        ) { tree in
             HStack(spacing: 3) {
                 Button {
                     library.select(tree.path)

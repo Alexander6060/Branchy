@@ -13,12 +13,29 @@ struct Checkout: Identifiable, Equatable, Sendable {
     var ahead = 0
     var behind = 0
     var operation: String?
+    var bisecting = false
     var id: String { path }
     var ready: Bool { unavailable == nil && !bare }
     var detached: Bool { branch == "HEAD" && !bare }
     var label: String {
         if bare { return "Bare repository" }
         return detached ? "Detached · " + head.prefix(7) : branch
+    }
+
+    // Deletion still rechecks the Git state, including ignored files, at execution time.
+    var worktreeRemovalBlock: String? {
+        if let unavailable { return unavailable }
+        if bare { return "Bare repositories have no working folder to remove." }
+        if locked { return "Unlock this worktree before removal." }
+        if bisecting { return "Finish the bisect in Terminal before removal." }
+        if operation != nil { return "Finish or abort the current operation before removal." }
+        if changes > 0 { return "Commit or stash your changes before removal." }
+        return nil
+    }
+
+    // A bisect has worktree-local state even when HEAD and the index look clean.
+    static func isBisecting(at admin: String) -> Bool {
+        FileManager.default.fileExists(atPath: admin + "/BISECT_START")
     }
 
     static func parse(_ raw: String) -> [Self] {
@@ -81,6 +98,7 @@ struct Checkout: Identifiable, Equatable, Sendable {
             copy.identity = current
             if bare { return copy }
             copy.operation = PendingOperation.read(at: dir)?.operation.rawValue
+            copy.bisecting = Self.isBisecting(at: dir)
             copy.applyStatus(try await Git.run(["status", "--porcelain=v2", "--branch", "-z"], at: path))
         } catch { copy.unavailable = error.localizedDescription }
         return copy
