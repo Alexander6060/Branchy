@@ -3,11 +3,29 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <title>Branchy</title>
-    <link>https://github.com/Alexander6060/Branchy/releases</link>
-    <description>Stable updates for Branchy on macOS</description>
     <sparkle:bundleIdentifier>io.github.alexander6060.Branchy</sparkle:bundleIdentifier>
+    <item>
+      <title>Branchy 0.2.0</title>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">Branchy 0.2.0 adds one-click cleanup for detached worktrees and signed automatic updates.
+
+Detached worktrees
+- Expand Detached worktrees in the sidebar, Quick Actions, ⌘K or Repository → Worktrees. You can also search for a folder directly.
+- Click the trash button to delete one clean detached checkout. To clean up a repository, expand the group in Repository → Worktrees and choose Delete all clean. This includes the current checkout if it qualifies.
+- Both actions run without a confirmation dialog. Branchy saves each removed tip in Recovery and protects the primary checkout, locked folders, local and ignored files, and operations such as git bisect.
+
+Upgrading from 0.1.0
+Quit Branchy with ⌘Q, unzip Branchy-macOS-universal.zip and replace Branchy.app in Applications. Your repositories, preferences and drafts stay in place.
+
+Starting with this version, Branchy checks for signed updates daily and installs them on quit. You can change these defaults in Settings → Updates.
+
+The universal app supports Apple Silicon and Intel Macs running macOS 14 or later with Git installed. This build is ad hoc signed and has no Apple notarization. If macOS blocks the download, see the README for local build instructions.</description>
+      <enclosure url="https://github.com/Alexander6060/Branchy/releases/download/v0.2.0/Branchy-macOS-universal.zip" length="5454669" type="application/octet-stream" sparkle:edSignature="KOdpmMnUO0zo/3fVSPNVTXeEhzbJxBv0ZEsXWFViZosaKnfw41s3PT8wuuaAP14vmWbU2LUrXEmTrWi3dN1wBg=="></enclosure>
+    </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: XqwM35jV3qnPKGHYsy9gzU8FhG6v0B94vXZshlKgS+9bHGqAjQbu2pRI8ubDjlUkqkYDXiHqIf0G/95XrNI9Cg==
-length: 660
+edSignature: QrFaJD3KmftpcWjz+Uy66RKi7c6NSh3N6mLYB5VJ3DgxZZl8l3qdVG8s9ZW9zRNfIAbut7+y1xDBxTfkQZu5Bw==
+length: 2351
 -->
