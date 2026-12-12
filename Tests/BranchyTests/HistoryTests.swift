@@ -36,6 +36,20 @@ private struct HistoryFixture {
 }
 
 final class HistoryTests: XCTestCase {
+    func testHistoryFieldsStayAlignedAcrossMergeAndRootCommits() throws {
+        let merge = ["M", "A B", "Mira", "mira@example.test", "120", "Merge\tupdates"]
+        let root = ["A", "", "Eli", "eli@example.test", "60", ""]
+        let records = (merge + root).joined(separator: "\0") + "\0"
+        let commits = try HistoryCommit.parse(records)
+        XCTAssertEqual(commits.map(\.id), ["M", "A"])
+        XCTAssertEqual(commits.map(\.parents), [["A", "B"], []])
+        XCTAssertEqual(commits.map(\.author), ["Mira", "Eli"])
+        XCTAssertEqual(commits.map(\.email), ["mira@example.test", "eli@example.test"])
+        XCTAssertEqual(commits.map { $0.date.timeIntervalSince1970 }, [120, 60])
+        XCTAssertEqual(commits.map(\.subject), ["Merge\tupdates", "Untitled commit"])
+        XCTAssertThrowsError(try HistoryCommit.parse(String(records.dropLast())))
+    }
+
     func testInspectorKeepsShortMessagesAndBoundsLongOnes() {
         let body = "One\r\nTwo\r\nThree"
         let short = HistoryMessagePreview(subject: "Title", body: body)

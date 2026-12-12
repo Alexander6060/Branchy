@@ -91,13 +91,15 @@ struct HistoryCommit: Identifiable, Equatable, Sendable {
     static func parse(_ text: String) throws -> [Self] {
         let fields = text.split(separator: "\0", omittingEmptySubsequences: false)
         guard (fields.count - 1).isMultiple(of: 6) else { throw BranchyError("Git returned an incomplete history.") }
-        return stride(from: 0, to: fields.count - 1, by: 6).map { index in
-            Self(
-                id: String(fields[index]),
-                parents: fields[index + 1].split(separator: " ").map(String.init),
+        return stride(from: 0, to: fields.count - 1, by: 6).map { index -> Self in
+            let parents = fields[index + 1].split(separator: " ").map { String($0) }
+            let timestamp = TimeInterval(fields[index + 4]) ?? 0
+            let subject = String(fields[index + 5])
+            return Self(
+                id: String(fields[index]), parents: parents,
                 author: String(fields[index + 2]), email: String(fields[index + 3]),
-                date: Date(timeIntervalSince1970: Double(fields[index + 4]) ?? 0),
-                subject: fields[index + 5].isEmpty ? "Untitled commit" : String(fields[index + 5]))
+                date: Date(timeIntervalSince1970: timestamp),
+                subject: subject.isEmpty ? "Untitled commit" : subject)
         }
     }
 }
