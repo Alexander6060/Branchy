@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T10:33:00Z",
+  "title": "Design System: Branchy",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Teal",
+        "tonalRamp": [
+          "oklch(15% 0.0251 176.22)",
+          "oklch(26% 0.0493 176.22)",
+          "oklch(38% 0.0716 176.22)",
+          "oklch(49% 0.0860 176.22)",
+          "oklch(61% 0.0895 176.22)",
+          "oklch(72% 0.0761 176.22)",
+          "oklch(84% 0.0448 176.22)",
+          "oklch(95% 0.0170 176.22)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Teal (Dark Aqua)",
+        "tonalRamp": [
+          "oklch(15% 0.0375 173.04)",
+          "oklch(26% 0.0737 173.04)",
+          "oklch(38% 0.1072 173.04)",
+          "oklch(49% 0.1286 173.04)",
+          "oklch(61% 0.1339 173.04)",
+          "oklch(72% 0.1139 173.04)",
+          "oklch(84% 0.0670 173.04)",
+          "oklch(95% 0.0255 173.04)"
+        ]
+      },
+      "indigo": {
+        "role": "secondary",
+        "displayName": "Indigo",
+        "tonalRamp": [
+          "oklch(15% 0.0421 276.52)",
+          "oklch(26% 0.0827 276.52)",
+          "oklch(38% 0.1203 276.52)",
+          "oklch(49% 0.1443 276.52)",
+          "oklch(61% 0.1503 276.52)",
+          "oklch(72% 0.1278 276.52)",
+          "oklch(84% 0.0752 276.52)",
+          "oklch(95% 0.0286 276.52)"
+        ]
+      },
+      "indigo-dark": {
+        "role": "secondary",
+        "displayName": "Indigo (Dark Aqua)",
+        "tonalRamp": [
+          "oklch(15% 0.0351 276.59)",
+          "oklch(26% 0.0689 276.59)",
+          "oklch(38% 0.1003 276.59)",
+          "oklch(49% 0.1203 276.59)",
+          "oklch(61% 0.1253 276.59)",
+          "oklch(72% 0.1065 276.59)",
+          "oklch(84% 0.0627 276.59)",
+          "oklch(95% 0.0238 276.59)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Amber",
+        "tonalRamp": [
+          "oklch(15% 0.0442 42.17)",
+          "oklch(26% 0.0868 42.17)",
+          "oklch(38% 0.1263 42.17)",
+          "oklch(49% 0.1516 42.17)",
+          "oklch(61% 0.1579 42.17)",
+          "oklch(72% 0.1342 42.17)",
+          "oklch(84% 0.0789 42.17)",
+          "oklch(95% 0.0300 42.17)"
+        ]
+      },
+      "amber-dark": {
+        "role": "secondary",
+        "displayName": "Amber (Dark Aqua)",
+        "tonalRamp": [
+          "oklch(15% 0.0385 53.43)",
+          "oklch(26% 0.0757 53.43)",
+          "oklch(38% 0.1101 53.43)",
+          "oklch(49% 0.1321 53.43)",
+          "oklch(61% 0.1376 53.43)",
+          "oklch(72% 0.1170 53.43)",
+          "oklch(84% 0.0688 53.43)",
+          "oklch(95% 0.0261 53.43)"
+        ]
+      },
+      "detail": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "tonalRamp": [
+          "oklch(15% 0.0043 229.24)",
+          "oklch(26% 0.0084 229.24)",
+          "oklch(38% 0.0123 229.24)",
+          "oklch(49% 0.0147 229.24)",
+          "oklch(61% 0.0154 229.24)",
+          "oklch(72% 0.0131 229.24)",
+          "oklch(84% 0.0077 229.24)",
+          "oklch(95% 0.0029 229.24)"
+        ]
+      },
+      "detail-dark": {
+        "role": "neutral",
+        "displayName": "Slate (Dark Aqua)",
+        "tonalRamp": [
+          "oklch(15% 0.0037 228.97)",
+          "oklch(26% 0.0074 228.97)",
+          "oklch(38% 0.0107 228.97)",
+          "oklch(49% 0.0129 228.97)",
+          "oklch(61% 0.0134 228.97)",
+          "oklch(72% 0.0114 228.97)",
+          "oklch(84% 0.0067 228.97)",
+          "oklch(95% 0.0025 228.97)"
+        ]
+      },
+      "mint": {
+        "role": "primary",
+        "displayName": "Icon mint",
+        "tonalRamp": [
+          "oklch(15% 0.0408 168.20)",
+          "oklch(26% 0.0801 168.20)",
+          "oklch(38% 0.1165 168.20)",
+          "oklch(49% 0.1398 168.20)",
+          "oklch(61% 0.1457 168.20)",
+          "oklch(72% 0.1238 168.20)",
+          "oklch(84% 0.0728 168.20)",
+          "oklch(95% 0.0277 168.20)"
+        ]
+      },
+      "petrol": {
+        "role": "neutral",
+        "displayName": "Icon petrol",
+        "tonalRamp": [
+          "oklch(15% 0.0092 195.31)",
+          "oklch(26% 0.0180 195.31)",
+          "oklch(38% 0.0261 195.31)",
+          "oklch(49% 0.0314 195.31)",
+          "oklch(61% 0.0327 195.31)",
+          "oklch(72% 0.0278 195.31)",
+          "oklch(84% 0.0163 195.31)",
+          "oklch(95% 0.0062 195.31)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Mark ink",
+        "tonalRamp": [
+          "oklch(15% 0.0110 192.63)",
+          "oklch(26% 0.0216 192.63)",
+          "oklch(38% 0.0314 192.63)",
+          "oklch(49% 0.0377 192.63)",
+          "oklch(61% 0.0393 192.63)",
+          "oklch(72% 0.0334 192.63)",
+          "oklch(84% 0.0196 192.63)",
+          "oklch(95% 0.0075 192.63)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "subject": {
+        "displayName": "Commit subject",
+        "purpose": "Full message title in the inspector."
+      },
+      "pane": {
+        "displayName": "Pane title",
+        "purpose": "History and commit details headings."
+      },
+      "body": {
+        "displayName": "Commit row",
+        "purpose": "Unselected commit subjects."
+      },
+      "selected": {
+        "displayName": "Selected commit",
+        "purpose": "Subject of the inspected row."
+      },
+      "column": {
+        "displayName": "Column label",
+        "purpose": "History table headings."
+      },
+      "metadata": {
+        "displayName": "Metadata",
+        "purpose": "Author and date columns."
+      },
+      "ref": {
+        "displayName": "Reference",
+        "purpose": "Short branch and tag labels."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Diff lines and hashes."
+      },
+      "gutter": {
+        "displayName": "Line number",
+        "purpose": "Old and new positions in a patch."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "history-author-after-graph",
+        "value": "435px"
+      },
+      {
+        "name": "history-sha-after-graph",
+        "value": "575px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Commit",
+      "kind": "button",
+      "refersTo": "button-prominent",
+      "description": "The commit action shows the staged file count and target branch.",
+      "html": "<button type=\"button\" class=\"ds-button-prominent\">Commit 1 file to main</button>",
+      "css": ".ds-button-prominent{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-button-prominent{border:0;display:inline-flex;align-items:center;justify-content:center;font:400 13px system-ui;min-height:28px;width:100%;padding:0 14px;border-radius:14px;background:var(--ds-accent);color:Canvas;}.ds-button-prominent:hover{filter:brightness(.94)}.ds-button-prominent:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-button-prominent:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "View diff",
+      "kind": "button",
+      "refersTo": "button-standard",
+      "description": "Open the full diff for the selected commit.",
+      "html": "<button type=\"button\" class=\"ds-button-standard\">View diff</button>",
+      "css": ".ds-button-standard{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-button-standard{border:0;display:inline-flex;align-items:center;justify-content:center;font:400 13px system-ui;min-height:28px;width:100%;padding:0 14px;border-radius:14px;background:color-mix(in srgb,CanvasText 8%,Canvas);color:CanvasText;}.ds-button-standard:hover{filter:brightness(.94)}.ds-button-standard:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-button-standard:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "Stage all",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "A plain action in the unstaged files heading.",
+      "html": "<button type=\"button\" class=\"ds-button-plain\">Stage all</button>",
+      "css": ".ds-button-plain{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-button-plain{border:0;display:inline-flex;align-items:center;justify-content:center;font:400 13px system-ui;font-size:12px;padding:0;background:transparent;color:var(--ds-accent);}.ds-button-plain:hover{filter:brightness(.94)}.ds-button-plain:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-button-plain:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "Stage file",
+      "kind": "button",
+      "refersTo": "button-borderless",
+      "description": "A borderless action alongside an unstaged file.",
+      "html": "<button type=\"button\" class=\"ds-button-borderless\" aria-label=\"Stage file\" title=\"Stage file\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"><circle cx=\"8\" cy=\"8\" r=\"6.3\"/><path d=\"M8 5v6M5 8h6\"/></svg></button>",
+      "css": ".ds-button-borderless{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-button-borderless{border:0;display:inline-flex;align-items:center;justify-content:center;font:400 13px system-ui;padding:3px;background:transparent;color:var(--ds-accent);}.ds-button-borderless:hover{filter:brightness(.94)}.ds-button-borderless:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-button-borderless:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "Parent commit",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Jump to a parent by its short SHA.",
+      "html": "<button type=\"button\" class=\"ds-button-link\">4e62316</button>",
+      "css": ".ds-button-link{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-button-link{border:0;display:inline-flex;align-items:center;justify-content:center;font:400 13px system-ui;padding:0;background:transparent;color:LinkText;font:12px ui-monospace,monospace;}.ds-button-link:hover{text-decoration:underline;}.ds-button-link:hover{filter:brightness(.94)}.ds-button-link:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-button-link:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "Active worktree",
+      "kind": "nav",
+      "refersTo": "worktree-selected",
+      "description": "Show the branch above its path inside the selected repository.",
+      "html": "<nav aria-label=\"Worktrees\" class=\"ds-repository\"><button type=\"button\" class=\"ds-worktree-selected\" aria-current=\"true\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"><circle cx=\"8\" cy=\"8\" r=\"6.5\"/><circle cx=\"8\" cy=\"8\" r=\"3.5\" fill=\"currentColor\"/></svg><span>feature/search<small>~/Developer/Atlas-search</small></span></button></nav>",
+      "css": ".ds-worktree-selected{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-repository{color-scheme:light dark;padding:8px;background:color-mix(in srgb,light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%)) 7%,Canvas)}.ds-worktree-selected{display:flex;align-items:center;gap:9px;text-align:left;font:600 13px system-ui;border:none;width:100%;padding:7px;border-radius:8px;color:CanvasText;background:Canvas}.ds-worktree-selected svg{color:var(--ds-accent)}.ds-worktree-selected small{display:block;margin-top:3px;font:400 11px system-ui;color:var(--ds-detail)}.ds-worktree-selected:hover{filter:brightness(.94)}.ds-worktree-selected:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-worktree-selected:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "Commit search",
+      "kind": "input",
+      "refersTo": "history-search",
+      "description": "Search the graph by commit message or hash.",
+      "html": "<label class=\"ds-history-search\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"><circle cx=\"6.5\" cy=\"6.5\" r=\"5\"/><path d=\"m10 10 4.5 4.5\"/></svg><input type=\"search\" aria-label=\"Message or SHA\" placeholder=\"Message or SHA\"></label>",
+      "css": ".ds-history-search{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-history-search{display:flex;align-items:center;gap:6px;min-height:27px;max-width:194px;background:color-mix(in srgb,CanvasText 5.5%,Canvas);border-radius:7px;padding:0 8px;color:CanvasText}.ds-history-search input{min-width:0;flex:1;font:13px system-ui;background:none;border:none;color:inherit;padding:0}.ds-history-search input::placeholder{color:var(--ds-detail)}.ds-history-search:hover{background:color-mix(in srgb,CanvasText 8%,Canvas)}.ds-history-search:focus-within{outline:1px solid var(--ds-accent)}.ds-history-search input:focus-visible{outline:none}"
+    },
+    {
+      "name": "HEAD reference",
+      "kind": "chip",
+      "refersTo": "head-ref",
+      "description": "A solid label identifies the current HEAD.",
+      "html": "<span class=\"ds-head-ref\" title=\"HEAD · main\"><svg aria-hidden=\"true\" width=\"11\" height=\"11\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"><path d=\"M8 14V9C8 6 5 4 2 2m6 7c0-3 3-5 6-7M2 5V2h3m6 0h3v3\"/></svg>main</span>",
+      "css": ".ds-head-ref{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-head-ref{display:inline-flex;align-items:center;gap:4px;padding:0 6px;height:20px;border-radius:4px;font:600 11px system-ui;background:var(--ds-accent);color:Canvas}"
+    },
+    {
+      "name": "Selected history row",
+      "kind": "custom",
+      "refersTo": "history-selected",
+      "description": "A ring marks a tip. The leading bar follows selection.",
+      "html": "<button type=\"button\" class=\"ds-history-selected\" aria-pressed=\"true\"><svg aria-hidden=\"true\" width=\"66\" height=\"36\" viewBox=\"0 0 66 36\"><path d=\"M22 0v36\" stroke=\"currentColor\" stroke-width=\"3\"/><circle cx=\"22\" cy=\"18\" r=\"10\" fill=\"Canvas\"/><circle cx=\"22\" cy=\"18\" r=\"9\" fill=\"currentColor\"/><circle cx=\"22\" cy=\"18\" r=\"6.4\" fill=\"Canvas\"/><circle cx=\"22\" cy=\"18\" r=\"4.1\" fill=\"currentColor\"/></svg><span class=\"ds-head-ref\" title=\"HEAD · main\"><svg aria-hidden=\"true\" width=\"11\" height=\"11\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"><path d=\"M8 14V9C8 6 5 4 2 2m6 7c0-3 3-5 6-7M2 5V2h3m6 0h3v3\"/></svg>main</span><span class=\"ds-subject\">Verify worktree isolation</span></button>",
+      "css": ".ds-history-selected{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-history-selected{position:relative;display:flex;align-items:center;width:100%;height:36px;border:0;padding:0 16px 0 0;background:color-mix(in srgb,var(--ds-accent) 15%,Canvas);color:CanvasText;font:500 13px system-ui}.ds-history-selected::before{content:\"\";position:absolute;inset:0 auto 0 0;width:3px;background:var(--ds-accent)}.ds-history-selected>svg{color:var(--ds-accent);flex:none}.ds-subject{margin-left:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-head-ref{display:inline-flex;align-items:center;gap:4px;padding:0 6px;height:20px;border-radius:4px;font:600 11px system-ui;background:var(--ds-accent);color:Canvas}.ds-history-selected:hover{filter:brightness(.94)}.ds-history-selected:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}.ds-history-selected:active{filter:brightness(.84)}"
+    },
+    {
+      "name": "Added line",
+      "kind": "custom",
+      "refersTo": "patch-line",
+      "description": "The two number columns stay aligned when only the new version has a line.",
+      "html": "<div class=\"ds-patch-line\"><span></span><span>5</span><button type=\"button\" aria-label=\"Stage line 5\"><svg aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.4\"><circle cx=\"8\" cy=\"8\" r=\"6.3\"/><path d=\"M8 5v6M5 8h6\"/></svg></button><code>List(<mark>matchingPosts</mark>)</code></div>",
+      "css": ".ds-patch-line{color-scheme:light dark;--ds-accent:light-dark(rgb(0% 43% 36%),rgb(26% 84% 70%));--ds-detail:light-dark(rgb(30% 34% 36%),rgb(72% 76% 78%));}.ds-patch-line{display:grid;grid-template-columns:39px 39px 19px 1fr;gap:5px;padding:2px 6px 2px 0;background:color-mix(in srgb,var(--ds-accent) 10%,Canvas);color:CanvasText;font:12px ui-monospace,monospace;align-items:baseline}.ds-patch-line span{text-align:right;color:var(--ds-detail);font-size:11px}.ds-patch-line code{font:inherit;overflow-wrap:anywhere}.ds-patch-line mark{background:color-mix(in srgb,var(--ds-accent) 22%,transparent);color:inherit}.ds-patch-line button{border:none;background:none;padding:0;color:var(--ds-accent)}.ds-patch-line svg{vertical-align:middle}.ds-patch-line button:hover{background:color-mix(in srgb,var(--ds-accent) 12%,transparent)}.ds-patch-line button:focus-visible{outline:2px solid var(--ds-accent)}.ds-patch-line button:active{filter:brightness(.85)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Junction",
+    "overview": "Branchy draws Git history like a transit diagram. Follow a colored line through a merge, read the branch name beside its tip and check the working folder in the sidebar.\n\nNative Mac controls keep the workspace familiar. The diagonal split in the B connects the Dock icon to the menu bar. Inside the window, the graph and the changes in a file carry most of the color.",
+    "keyCharacteristics": [
+      "Branch names paired with working paths",
+      "Continuous lanes through compact rows",
+      "Flat panes with fine dividers"
+    ],
+    "rules": [
+      {
+        "name": "The HEAD Rule",
+        "body": "Give HEAD a solid teal label. Tint other reference labels with their lane color at 13% opacity. Selecting another commit moves the row highlight and leaves HEAD in place.",
+        "section": "colors"
+      },
+      {
+        "name": "The Code Rule",
+        "body": "Use the system monospaced face for source, line numbers, hashes and file status codes. Keep branch names in the same proportional face as commit messages.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do show the branch and folder together wherever developers choose a worktree.",
+      "Do keep line markers and file status codes visible alongside color."
+    ],
+    "donts": [
+      "Don't move the HEAD label when a developer inspects an older commit.",
+      "Don't paint a fixed background behind the menu bar mark."
+    ]
+  }
+}
