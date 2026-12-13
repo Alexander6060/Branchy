@@ -48,9 +48,11 @@ npm ci --prefix web
 npm run dev --prefix web
 ```
 
-`npm run build --prefix web` checks the types and writes the site to `web/dist`. Vite reads the version from `appcast.xml` and reuses the artwork in `docs/brand` and `docs/screenshots`. Treat `web/public` as generated output.
+`npm run build --prefix web` checks the types and writes the site to `web/dist`. Vite reuses the artwork in `docs/brand` and `docs/screenshots`. Treat `web/public` as generated output.
 
 The [website workflow](../.github/workflows/website.yml) deploys [branchy-mac.vercel.app](https://branchy-mac.vercel.app) on pushes to `main` and after the signed update workflow publishes the release feed. Vercel builds from the repository root using [vercel.json](../vercel.json).
+
+Publishing a stable GitHub release updates the version label, release notes link and both download buttons together. Vite reads the version and ZIP URL from the verified `appcast.xml` and fails the build if they disagree. Drafts, prereleases and failed verification leave the previous download in place.
 
 GitHub Actions uses the `production` environment and the repository variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Vercel's `branchy-main` OIDC policy grants this workflow short-lived deployment access to `branchy-mac`. Update the policy if you rename the repository, workflow file or branch.
 
