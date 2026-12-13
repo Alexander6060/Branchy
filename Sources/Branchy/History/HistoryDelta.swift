@@ -16,7 +16,7 @@ struct HistoryFile: Identifiable, Hashable, Sendable {
     // --raw and --numstat share the same order. Renames emit two extra NUL fields
     // in numstat. Don't split pathnames on tabs or newlines.
     static func parse(_ raw: String) throws -> [Self] {
-        let fields = raw.split(separator: "\0")
+        let fields = raw.gitFields("\0", omittingEmpty: true)
         var files = [Self]()
         var cursor = 0
         func next() throws -> Substring {
@@ -25,13 +25,13 @@ struct HistoryFile: Identifiable, Hashable, Sendable {
             return fields[cursor]
         }
         while fields.indices.contains(cursor), fields[cursor].hasPrefix(":") {
-            let header = try next().split(separator: " ")
+            let header = try next().gitFields(" ", omittingEmpty: true)
             guard let code = header.last?.first else { throw BranchyError("Git returned an unknown file status.") }
             let source = "RC".contains(code) ? try String(next()) : nil
             files.append(Self(path: try String(next()), original: source, code: String(code)))
         }
         for index in files.indices {
-            let stats = try next().split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
+            let stats = try next().gitFields("\t", maxSplits: 2)
             guard stats.count == 3 else { throw BranchyError("Git returned incomplete file statistics.") }
             files[index].additions = Int(stats[0])
             files[index].deletions = Int(stats[1])
@@ -80,9 +80,10 @@ struct HistoryDelta: Hashable, Sendable {
             if ignoreSpaces { options.append("--ignore-all-space") }
             args = diff(options) + file.paths
         }
-        let result = try await Git.run(args, at: path)
+        let limit = 250_000
+        let result = try await Git.run(args, at: path, output: full ? .memory : .prefix(limit + 1))
         if !full {
-            let bytes = result.utf8.prefix(250_000)
+            let bytes = result.utf8.prefix(limit)
             if bytes.endIndex < result.endIndex { return (String(decoding: bytes, as: UTF8.self), true) }
             if style == .blame && result.split(separator: "\n").count >= 2501 { return (result, true) }
         }

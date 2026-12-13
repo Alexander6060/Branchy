@@ -8,8 +8,11 @@ struct JumpView: View {
     @State private var showDetached = false
 
     private var matches: [Checkout] {
-        library.ordered.flatMap { repo in
-            repo.trees.filter { BranchSearch.score("\(repo.name) \($0.path) \($0.label)", query: query) != nil }
+        let search = BranchQuery(query)
+        return library.ordered.flatMap { repo in
+            if search.isEmpty { return repo.trees }
+            let name = repo.name
+            return repo.trees.filter { search.score("\(name) \($0.path) \($0.label)") != nil }
         }
     }
 

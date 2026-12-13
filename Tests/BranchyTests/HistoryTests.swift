@@ -81,6 +81,43 @@ final class HistoryTests: XCTestCase {
         XCTAssertTrue(omitted.outgoing.isEmpty)
     }
 
+    @MainActor func testNewFocusSupersedesPendingWorktreeRead() async throws {
+        let repo = try await HistoryFixture()
+        defer { repo.remove() }
+        let base = try await repo.commit("base")
+        let linked = repo.root.appendingPathComponent("linked").path
+        try await repo.git("worktree", "add", "-b", "topic", linked)
+        try await repo.git("commit", "--allow-empty", "-m", "main only")
+
+        let session = HistorySession()
+        defer { session.close() }
+        func waitForRead() async throws {
+            let deadline = ContinuousClock.now + .seconds(10)
+            while session.loading && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertFalse(session.loading)
+            XCTAssertNil(session.error)
+        }
+        let main = HistorySession.Target(path: repo.path, branch: "main", revision: 0, focus: nil)
+        session.show(main)
+        try await waitForRead()
+        session.selected = base
+
+        // Both choices arrive on the same main actor turn, before the first read can finish.
+        session.show(.init(path: linked, branch: "topic", revision: 0, focus: "refs/heads/main"))
+        XCTAssertTrue(session.loading)
+        XCTAssertEqual(session.displayed, main)
+        session.show(.init(path: linked, branch: "topic", revision: 0, focus: "refs/heads/topic"))
+        try await waitForRead()
+        XCTAssertEqual(session.displayed?.path, linked)
+        XCTAssertEqual(session.graph.filter.ref, "refs/heads/topic")
+        XCTAssertEqual(session.graph.rows.map(\.id), [base])
+
+        session.show(main)
+        try await waitForRead()
+        XCTAssertEqual(session.graph.filter, HistoryFilter())
+        XCTAssertEqual(session.selected, base)
+    }
+
     func testDetachedWorktreeTagAndRemoteHistoryAcrossPages() async throws {
         let repo = try await HistoryFixture()
         defer { repo.remove() }
@@ -103,6 +140,10 @@ final class HistoryTests: XCTestCase {
         let result = try await first.nextPage(at: repo.path, limit: 2)
         let all = try await HistoryGraph.read(at: repo.path, filter: HistoryFilter())
         XCTAssertEqual(result.rows.map(\.graph), all.rows.map(\.graph))
+        XCTAssertEqual(first.id, result.id)
+        XCTAssertNotEqual(result.id, all.id)
+        XCTAssertEqual(result.index(of: all.rows[1].id), 1)
+        XCTAssertNil(first.index(of: all.rows[1].id))
         let firstID = try XCTUnwrap(first.rows.first?.id)
         XCTAssertNil(first.entry(firstID, offset: 1))
         XCTAssertEqual(result.entry(firstID, offset: 1)?.id, all.rows[1].id)

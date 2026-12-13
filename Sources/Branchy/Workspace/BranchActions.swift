@@ -7,7 +7,7 @@ extension Library {
         if kind == .branch || kind == .fromMain { action.option = true }
         if let repo = repositories.first(where: { repo in repo.trees.contains { $0.path == tree.path } }) {
             if [.rename, .delete].contains(kind) {
-                action.bind(repo.branches.first { $0.name == source })
+                action.bind(repo.localBranch(source))
             } else if [.branch, .worktree, .merge, .rebase].contains(kind) {
                 action.bind(repo.refs.first { $0.id == source || (!$0.remote && $0.name == source) })
             }
@@ -63,6 +63,7 @@ struct BranchList: View {
     let repo: Repository
     let tree: Checkout
     @EnvironmentObject var library: Library
+    let branches: BranchSearch?
     @State private var search = ""
     var body: some View {
         VStack(spacing: 0) {
@@ -74,16 +75,20 @@ struct BranchList: View {
                     tree.bare)
             }.buttonStyle(BranchyButton()).padding(.horizontal, 16).frame(height: 56).background(Color.branchyPanel)
             Divider()
-            RepositoryActionList {
-                section("Local branches", refs: repo.branches)
-                section("Remote branches", refs: repo.remoteBranches)
+            if let branches {
+                let matches = branches.matches(query: search)
+                RepositoryActionList {
+                    section("Local branches", refs: matches.filter { !$0.remote })
+                    section("Remote branches", refs: matches.filter(\.remote))
+                }
+            } else {
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
 
     @ViewBuilder
-    func section(_ title: String, refs: [BranchRef]) -> some View {
-        let visible = BranchSearch.matches(refs, query: search)
+    func section(_ title: String, refs visible: [BranchRef]) -> some View {
         Text("\(title) · \(visible.count)")
             .font(.callout.weight(.semibold)).foregroundStyle(Color.branchyDetail)
             .accessibilityAddTraits(.isHeader).padding(.top, 14).padding(.bottom, 6)

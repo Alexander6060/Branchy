@@ -13,9 +13,8 @@ enum Resolution {
 
 extension ChangesSnapshot {
     func toggle(_ files: [WorktreeChange]) async throws -> String {
-        let known = Set(changes.files)
         guard let first = files.first, first.group != .conflicts,
-            files.allSatisfy({ $0.group == first.group && known.contains($0) })
+            files.allSatisfy({ $0.group == first.group && changes.file($0.id) == $0 })
         else {
             throw ChangeFailure.stale
         }
@@ -31,7 +30,7 @@ extension ChangesSnapshot {
 
     func apply(_ file: WorktreeChange, text: String, hunk: Int, line: Int?) async throws -> String {
         let reverse = file.group == .staged
-        guard file.canSplit, changes.files.contains(file), !text.contains("\u{fffd}") else {
+        guard file.canSplit, changes.file(file.id) == file, !text.contains("\u{fffd}") else {
             throw ChangeFailure.unsupportedPatch
         }
         let args = ["apply", "--cached", "--whitespace=nowarn"] + (reverse ? ["--reverse"] : [])
@@ -53,7 +52,7 @@ extension ChangesSnapshot {
     }
 
     func discard(_ file: WorktreeChange) async throws -> String {
-        guard file.canDiscard, changes.files.contains(file) else { throw ChangeFailure.unsupportedFile }
+        guard file.canDiscard, changes.file(file.id) == file else { throw ChangeFailure.unsupportedFile }
         return try await Git.withWriteLock(at: path, expectedBranch: changes.branch) {
             try await verifyFileSelection([file])
             _ = try await Git.run(["--literal-pathspecs", "restore", "--worktree", "--", file.path], at: path)
@@ -133,7 +132,7 @@ extension ChangesSnapshot {
     }
 
     func resolve(_ file: WorktreeChange, with choice: Resolution) async throws -> String {
-        guard changes.files.contains(file), file.group == .conflicts, !file.submodule else {
+        guard changes.file(file.id) == file, file.group == .conflicts, !file.submodule else {
             throw ChangeFailure.unsupportedFile
         }
         return try await Git.withWriteLock(at: path, expectedBranch: changes.branch) {
@@ -218,13 +217,15 @@ extension WorktreeChange {
         return .decode(try Data(contentsOf: url))
     }
 
-    func diff(at root: String, environment: [String: String] = [:]) async throws -> String {
+    func diff(at root: String, environment: [String: String] = [:], output: Command.Output = .memory) async throws
+        -> String
+    {
         let options = [
             "--literal-pathspecs", "-c", "diff.suppressBlankEmpty=false", "diff", "--no-color",
             "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--unified=3",
         ]
         let cached = group == .staged ? ["--cached"] : []
-        return try await Git.run(options + cached + ["--"] + paths, at: root, environment: environment)
+        return try await Git.run(options + cached + ["--"] + paths, at: root, environment: environment, output: output)
     }
 
     // Let Git handle path quoting, executable bits, and clean filters. An intent-to-add
@@ -256,8 +257,9 @@ extension WorktreeChange {
             let header = "@@ -0,0 +1,\(lines.count) @@\n"
             return .text(header + lines.map { "+" + $0 }.joined(separator: "\n") + "\n")
         }
-        let result = try await diff(at: root)
-        if result.utf8.count > 1_048_576 && !allowLarge { return .tooLarge }
+        let limit = 1_048_576
+        let result = try await diff(at: root, output: allowLarge ? .memory : .prefix(limit + 1))
+        if !allowLarge && result.utf8.count > limit { return .tooLarge }
         if result.contains("\nBinary files ") || result.contains("\u{fffd}") { return .binary }
         return .text(result)
     }

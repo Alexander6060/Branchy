@@ -12,13 +12,11 @@ extension Repository {
         if !ref.remote { return .local(ref, owner: tree(for: ref)) }
         guard let remote = remoteName(for: ref) else { return .unavailable }
         let name = String(ref.name.dropFirst(remote.count + 1))
-        let tracking = branches.filter {
-            $0.upstreamRemote == remote && $0.upstreamRef == "refs/heads/" + name
-        }
+        let tracking = trackingBranches(remote: remote, ref: "refs/heads/" + name)
         if let local = tracking.first(where: { $0.name == name }) ?? (tracking.count == 1 ? tracking.first : nil) {
             return .local(local, owner: tree(for: local))
         }
-        return .track(ref, name: name, needsName: branches.contains { $0.name == name } || !tracking.isEmpty)
+        return .track(ref, name: name, needsName: localBranch(name) != nil || !tracking.isEmpty)
     }
 }
 

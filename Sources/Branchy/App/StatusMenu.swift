@@ -10,7 +10,7 @@ struct StatusMenu: View {
         if library.blockingDialog {
             Button("Open Branchy", action: reveal).buttonStyle(BranchyButton(.primary)).padding(16)
         } else {
-            QuickMenu(location: .menuBar, reveal: reveal).task { library.start() }
+            QuickMenu(location: .menuBar, reveal: reveal)
         }
     }
 

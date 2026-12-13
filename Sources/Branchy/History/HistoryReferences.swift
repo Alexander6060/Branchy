@@ -49,12 +49,13 @@ struct HistoryReferences: View {
     }
 
     static func matching(_ refs: [HistoryRef], query: String) -> [(kind: HistoryRef.Kind, refs: [HistoryRef])] {
+        let search = BranchQuery(query)
         let grouped = Dictionary(grouping: refs, by: \.kind)
         return HistoryRef.Kind.allCases.compactMap { kind in
             guard let options = grouped[kind] else { return nil }
-            if query.isEmpty { return (kind, options) }
+            if search.isEmpty { return (kind, options) }
             let matches = options.compactMap { ref in
-                BranchSearch.score(ref.name, query: query).map { (ref, $0) }
+                search.score(ref.name).map { (ref, $0) }
             }.sorted { $0.1 > $1.1 }.map(\.0)
             return matches.isEmpty ? nil : (kind, matches)
         }

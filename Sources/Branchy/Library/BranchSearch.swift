@@ -1,40 +1,78 @@
 import Foundation
 
-enum BranchSearch {
+struct BranchQuery {
+    private let input: [Character]
+    private let ascii: [UInt8]?
+
+    init(_ query: String) {
+        let normalised = query.lowercased().filter { !$0.isWhitespace }
+        input = Array(normalised)
+        ascii = normalised.utf8.allSatisfy { $0 < 128 } ? Array(normalised.utf8) : nil
+    }
+
+    var isEmpty: Bool { input.isEmpty }
+
     // A contiguous or exact match wins over an abbreviation. Within abbreviations
     // prefer word starts and short gaps, e.g. "ftc" for "feature/tidy-cache".
-    static func score(_ candidate: String, query: String) -> Int? {
-        let input = query.lowercased().filter { !$0.isWhitespace }
-        guard !input.isEmpty else { return 0 }
+    func score(_ candidate: String) -> Int? {
+        guard !isEmpty else { return 0 }
         let name = candidate.lowercased()
-        if name == input { return 1_000_000 }
-        if name.hasPrefix(input) { return 500_000 - name.count }
-        if let range = name.range(of: input) {
-            return 250_000 - name.distance(from: name.startIndex, to: range.lowerBound)
+        if let ascii, name.utf8.allSatisfy({ $0 < 128 }) {
+            return score(name.utf8, matching: ascii) { byte in
+                !(UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
+                    && !(UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
+            }
         }
-        var index = input.startIndex
+        return score(name, matching: input) { !$0.isLetter && !$0.isNumber }
+    }
+
+    private func score<C: Collection>(
+        _ name: C, matching pattern: [C.Element], isBoundary: (C.Element) -> Bool
+    ) -> Int? where C.Element: Equatable {
+        var index = 0
         var boundary = true
         var previous = -1
         var rank = 0
-        for (offset, char) in name.enumerated() {
-            if char == input[index] {
+        for (offset, position) in name.indices.enumerated() {
+            let char = name[position]
+            if char == pattern[0], name[position...].starts(with: pattern) {
+                if offset > 0 { return 250_000 - offset }
+                return name.count == pattern.count ? 1_000_000 : 500_000 - name.count
+            }
+            // A contiguous match later in the name can still beat a complete abbreviation.
+            if index < pattern.count, char == pattern[index] {
                 let distance = offset - previous
                 rank += (boundary ? 18 : 0) + (distance == 1 ? 12 : -distance)
                 previous = offset
-                input.formIndex(after: &index)
-                if index == input.endIndex { return rank }
+                index += 1
             }
-            boundary = !char.isLetter && !char.isNumber
+            boundary = isBoundary(char)
         }
-        return nil
+        return index == pattern.count ? rank : nil
+    }
+}
+
+struct BranchSearch: Sendable {
+    let refs: [BranchRef]
+    private let ordered: [BranchRef]
+
+    // Sort off the main actor once per set of refs. Stable score sorting keeps
+    // the same natural name order for ties without repeating locale comparisons.
+    init(_ refs: [BranchRef]) async {
+        self.refs = refs
+        ordered = refs.sorted {
+            if $0.remote != $1.remote { return !$0.remote }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
-    static func matches(_ refs: [BranchRef], query: String) -> [BranchRef] {
-        refs.compactMap { ref in score(ref.name, query: query).map { (ref, $0) } }
+    func matches(query: String) -> [BranchRef] {
+        let search = BranchQuery(query)
+        guard !search.isEmpty else { return ordered }
+        return ordered.compactMap { ref in search.score(ref.name).map { (ref, $0) } }
             .sorted { lhs, rhs in
                 if lhs.0.remote != rhs.0.remote { return !lhs.0.remote }
-                if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
-                return lhs.0.name.localizedStandardCompare(rhs.0.name) == .orderedAscending
+                return lhs.1 > rhs.1
             }.map(\.0)
     }
 }

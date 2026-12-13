@@ -100,6 +100,41 @@ final class ChangesTests: XCTestCase {
         XCTAssertEqual(changes.group(.untracked).first?.path, "-x")
     }
 
+    func testStatusCountIgnoresRenameSourceAndKeepsConflictAndUpstreamCounts() {
+        var checkout = Checkout(path: "/repo")
+        checkout.applyStatus(
+            "# branch.head main\0# branch.ab +17 -8\0"
+                + "2 R. N... 100644 100644 100644 a b R100 café\0u old\nname\0"
+                + "u UU N... 100644 100644 100644 100644 a b c conflict\0? new\0")
+        XCTAssertEqual(checkout.changes, 3)
+        XCTAssertEqual(checkout.conflicts, 1)
+        XCTAssertEqual(checkout.ahead, 17)
+        XCTAssertEqual(checkout.behind, 8)
+    }
+
+    func testPatchPreviewDetectsOneExtraLineWithoutLosingBlankLines() {
+        let text = String(repeating: "+a\r\n", count: 1500)
+        XCTAssertFalse(PatchRows(text: text, split: false, expanded: false).truncated)
+        XCTAssertTrue(PatchRows(text: text + "\n", split: true, expanded: false).truncated)
+        XCTAssertEqual(PartialPatch(text + "\nmore", lineLimit: 1501).lines.last, "")
+        XCTAssertEqual(PartialPatch(text + "\nmore").lines.count, 1502)
+    }
+
+    func testTrackedDiffPreviewRetainsFullContentOnlyOnRequest() async throws {
+        let repo = try await ChangesFixture()
+        defer { repo.remove() }
+        try await repo.seed("base\n")
+        try repo.write(String(repeating: "x", count: 1_100_000) + "end\n")
+        let snapshot = try await repo.snapshot()
+        let file = try XCTUnwrap(snapshot.changes.files.first)
+        let preview = try await file.preview(at: repo.path, allowLarge: false)
+        XCTAssertEqual(preview, .tooLarge)
+        guard case .text(let full) = try await file.preview(at: repo.path, allowLarge: true) else {
+            return XCTFail("Expected the full diff")
+        }
+        XCTAssertTrue(full.hasSuffix("end\n"))
+    }
+
     func testSplitDiffMatchesLineNumbersAcrossHunks() {
         let patch = "@@ -5,2 +5,3 @@\n-old\n+new\n+more\n next\n@@ -20 +21 @@\n-last\n+changed\n"
         let rows = PatchRows(text: patch, split: true, expanded: false)

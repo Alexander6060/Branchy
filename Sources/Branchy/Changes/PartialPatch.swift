@@ -28,11 +28,11 @@ struct PartialPatch {
 
     let lines: [String]
 
-    init(_ text: String) {
+    init(_ text: String, lineLimit: Int = .max) {
         // Split at the byte level. A CR in a CRLF file is part of the Git patch payload.
-        var content = text.utf8.split(separator: 10, omittingEmptySubsequences: false)
-            .map { String(decoding: $0, as: UTF8.self) }
-        if content.last == "" { content.removeLast() }
+        let parts = text.utf8.split(separator: 10, maxSplits: lineLimit, omittingEmptySubsequences: false)
+        var content = parts.prefix(lineLimit).map { String(decoding: $0, as: UTF8.self) }
+        if parts.count <= lineLimit && content.last == "" { content.removeLast() }
         lines = content
     }
 

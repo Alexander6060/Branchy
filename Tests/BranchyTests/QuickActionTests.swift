@@ -1,3 +1,4 @@
+import CoreServices
 import XCTest
 
 @testable import Branchy
@@ -34,6 +35,142 @@ final class QuickActionTests: XCTestCase {
         let deadline = ContinuousClock.now + .seconds(15)
         while library.working && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertFalse(library.working)
+    }
+
+    func testRepositoryEventsCoalesceWorktreesAndIgnoreHistoryMarkers() {
+        let events = RepositoryMonitor.Events()
+        events.roots = ["one": ["/repo", "/shared/git", "/linked"], "two": ["/repo-other"]]
+        events.record("/repo", flags: UInt32(kFSEventStreamEventFlagHistoryDone))
+        events.record("/repo-copy/src/", flags: 0)
+        XCTAssertTrue(events.changed.isEmpty)
+        events.record("/linked/subdirectory/", flags: 0)
+        XCTAssertEqual(events.changed, ["one"])
+        events.changed.removeAll()
+        events.record("/shared/git/refs/", flags: 0)
+        events.record("/repo/src/", flags: 0)
+        XCTAssertEqual(events.changed, ["one"])
+        events.record("/repo-other", flags: 0)
+        XCTAssertEqual(events.changed, ["one", "two"])
+        XCTAssertFalse(events.rescan)
+        events.record("/repo", flags: UInt32(kFSEventStreamEventFlagMustScanSubDirs))
+        XCTAssertTrue(events.rescan)
+    }
+
+    @MainActor func testMonitorSkipsExcludedWorktreesButRetriesUnavailableOnes() async throws {
+        let linked = folder.appendingPathComponent("Linked").path
+        try await git("worktree", "add", "-b", "topic", linked)
+        let repo = try await Repository.load(path: path, exclusions: [linked])
+        XCTAssertNotNil(repo.trees.last?.unavailable)
+        let monitor = RepositoryMonitor()
+        monitor.watch([repo], excluding: [linked])
+        XCTAssertEqual(monitor.takeChanges(), .projects([]))
+        monitor.watch([repo], excluding: [])
+        XCTAssertEqual(monitor.takeChanges(), .projects([repo.id]))
+        monitor.watch([repo], excluding: [folder.path])
+        XCTAssertEqual(monitor.takeChanges(), .projects([]))
+    }
+
+    @MainActor func testRestoreOpensSelectedLinkedCheckoutFirstAndPreservesNavigation() async throws {
+        let keys = ["roots", "rootIdentities", "selection"]
+        let defaults = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        defer {
+            for (key, value) in defaults { UserDefaults.standard.set(value, forKey: key) }
+            CheckoutAccess.shared.sync([], excluding: [])
+        }
+        let linked = folder.appendingPathComponent("Linked").path
+        let other = folder.appendingPathComponent("Other").path
+        try await git("worktree", "add", "-b", "topic", linked)
+        try await git("init", "-b", "main", other)
+        let original = Library()
+        original.add([other, path])
+        try await waitForLoad(original)
+        let checkout = Discovery.canonical(linked)
+        original.select(checkout)
+        let restored = Library(restore: true)
+        var snapshots = [[String]]()
+        let observation = restored.$repositories.sink { projects in
+            snapshots.append(projects.map(\.name))
+            if projects.count == 1 { restored.select(checkout, page: .changes) }
+        }
+        try await waitForLoad(restored)
+        observation.cancel()
+        XCTAssertEqual(snapshots, [[], ["Local"], ["Other", "Local"]])
+        XCTAssertEqual(restored.tree?.branch, "topic")
+        XCTAssertEqual(restored.page, .changes)
+        XCTAssertEqual(UserDefaults.standard.stringArray(forKey: "roots"), original.repositories.map(\.defaultPath))
+    }
+
+    @MainActor private func waitForLoad(_ library: Library) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while library.loading && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(library.loading)
+    }
+
+    @MainActor private func waitForRefresh(_ library: Library, after previous: Date?) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while library.lastRefresh == previous && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNotEqual(library.lastRefresh, previous)
+    }
+
+    @MainActor func testExcludingAnotherProjectDuringWriteRefreshesBoth() async throws {
+        let keys = ["roots", "rootIdentities", "selection", "exclusions"]
+        let defaults = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        defer {
+            for (key, value) in defaults { UserDefaults.standard.set(value, forKey: key) }
+            CheckoutAccess.shared.sync([], excluding: [])
+        }
+        let other = folder.appendingPathComponent("Other").path
+        try await git("init", "-b", "main", other)
+        let library = Library()
+        library.add([path, other])
+        try await waitForLoad(library)
+        let previous = library.lastRefresh
+        var action = RepoAction(.branch, try XCTUnwrap(library.tree))
+        action.name = "topic"
+        library.perform(action)
+        XCTAssertTrue(library.working)
+        library.exclusions = [other]
+        try await finish(library)
+        try await waitForRefresh(library, after: previous)
+        XCTAssertNil(library.failure)
+        XCTAssertNotNil(library.current?.localBranch("topic"))
+        XCTAssertNotNil(library.repositories.last?.trees.first?.unavailable)
+    }
+
+    @MainActor func testRefreshOfAnotherRepositoryLeavesSelectionAndUpdatesPinnedRows() async throws {
+        let keys = ["roots", "rootIdentities", "selection", "pinned"]
+        let defaults = keys.map { ($0, UserDefaults.standard.object(forKey: $0)) }
+        defer {
+            for (key, value) in defaults { UserDefaults.standard.set(value, forKey: key) }
+            CheckoutAccess.shared.sync([], excluding: [])
+        }
+        let other = folder.appendingPathComponent("Other").path
+        try await git("init", "-b", "main", other)
+        let library = Library()
+        library.add([path, other])
+        try await waitForRefresh(library, after: nil)
+        let second = try XCTUnwrap(library.repositories.last)
+        XCTAssertEqual(library.ordered.map(\.name), ["Local", "Other"])
+        library.pinned = [second.id]
+        XCTAssertEqual(library.ordered.first?.name, "Other")
+
+        try Data("edit".utf8).write(to: URL(fileURLWithPath: other + "/notes"))
+        try Data("edit".utf8).write(to: URL(fileURLWithPath: path + "/notes"))
+        var previous = library.lastRefresh
+        library.refresh(.containing(second.defaultPath))
+        try await waitForRefresh(library, after: previous)
+        XCTAssertEqual(library.current?.name, "Local")
+        XCTAssertEqual(library.tree?.changes, 0)
+        XCTAssertEqual(library.ordered.first?.trees.first?.changes, 1)
+        XCTAssertEqual(library.revision, 0)
+
+        previous = library.lastRefresh
+        library.refresh(.all)
+        try await waitForRefresh(library, after: previous)
+        XCTAssertEqual(library.tree?.changes, 1)
+        XCTAssertEqual(library.revision, 1)
     }
 
     @MainActor func testOneRemotePublishesImmediatelyAndReportsProgress() async throws {

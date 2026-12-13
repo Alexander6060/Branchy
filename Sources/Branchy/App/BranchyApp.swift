@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct BranchyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var updates = SoftwareUpdates()
-    @StateObject private var library = Library()
+    @StateObject private var library = Library(restore: true)
     @State private var quickActions = false
     @Environment(\.openWindow) private var openWindow
     @AppStorage("showMenu") private var showMenu = true
@@ -46,16 +46,14 @@ struct BranchyApp: App {
                 .environmentObject(library)
                 .branchyChrome()
                 .preferredColorScheme(appearance == 0 ? nil : appearance == 1 ? .light : .dark)
-                .task { library.start() }
                 .task(id: interval) {
-                    guard interval > 0 else { return }
-                    while !Task.isCancelled {
-                        do { try await Task.sleep(for: .seconds(interval)) } catch { break }
-                        library.refresh(force: false, all: true)
-                    }
+                    await library.refreshPeriodically(every: interval)
                 }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     library.refresh(force: false)
+                }
+                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
+                    if interval > 0 { library.refresh(.all, force: false) }
                 }
                 .onDisappear {
                     quickActions = false

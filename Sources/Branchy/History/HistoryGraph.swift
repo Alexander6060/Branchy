@@ -46,24 +46,29 @@ struct HistoryTips: Sendable {
     }
 
     static func read(at path: String) async throws -> Self {
-        async let properties = Git.run(["rev-parse", "--is-shallow-repository", "--is-bare-repository"], at: path)
-        async let current = try? resolve("HEAD", at: path)
+        // --revs-only omits an unborn HEAD while still returning both repository flags.
+        async let properties = Git.run(
+            [
+                "rev-parse", "--is-shallow-repository", "--is-bare-repository", "--revs-only", "--end-of-options",
+                "HEAD^{commit}",
+            ],
+            at: path)
         async let trees = Git.run(["worktree", "list", "--porcelain", "-z"], at: path)
         let fields = "%(refname)%09%(objecttype)%09%(objectname)%09%(*objecttype)%09%(*objectname)%09%(symref)"
         let raw = try await Git.run(
             ["for-each-ref", "--format=" + fields, "refs/heads", "refs/remotes", "refs/tags"], at: path)
         var refs = [HistoryRef]()
-        for line in raw.split(separator: "\n") {
-            let parts = line.components(separatedBy: "\t")
+        for line in raw.gitFields("\n", omittingEmpty: true) {
+            let parts = line.gitFields("\t")
             guard parts.count == 6, parts[5].isEmpty,
                 let kind = HistoryRef.Kind.allCases.first(where: { parts[0].hasPrefix($0.prefix) })
             else { continue }
             let id: String
             if parts[1] == "commit" {
-                id = parts[2]
+                id = String(parts[2])
             } else if parts[3] == "commit" {
-                id = parts[4]
-            } else if parts[3] == "tag", let peeled = try? await resolve(parts[0], at: path) {
+                id = String(parts[4])
+            } else if parts[3] == "tag", let peeled = try? await resolve(String(parts[0]), at: path) {
                 id = peeled
             } else {
                 continue  // Git tags can also point at blobs and trees.
@@ -71,8 +76,9 @@ struct HistoryTips: Sendable {
             refs.append(HistoryRef(kind: kind, name: String(parts[0].dropFirst(kind.prefix.count)), target: id))
         }
         let flags = try await properties.split(separator: "\n")
+        guard flags.count >= 2 else { throw BranchyError("Git returned incomplete repository details.") }
         return try await Self(
-            head: current, shallow: flags.first == "true", bare: flags.last == "true",
+            head: flags.count == 3 ? String(flags[2]) : nil, shallow: flags[0] == "true", bare: flags[1] == "true",
             refs: refs, trees: Checkout.parse(trees))
     }
 }
@@ -89,10 +95,10 @@ struct HistoryCommit: Identifiable, Equatable, Sendable {
     // A separate NUL field for every value preserves tabs, quotes and unusual subjects.
     static let format = "--pretty=tformat:%H%x00%P%x00%an%x00%ae%x00%at%x00%s"
     static func parse(_ text: String) throws -> [Self] {
-        let fields = text.split(separator: "\0", omittingEmptySubsequences: false)
+        let fields = text.gitFields("\0")
         guard (fields.count - 1).isMultiple(of: 6) else { throw BranchyError("Git returned an incomplete history.") }
         return stride(from: 0, to: fields.count - 1, by: 6).map { index -> Self in
-            let parents = fields[index + 1].split(separator: " ").map { String($0) }
+            let parents = fields[index + 1].gitFields(" ", omittingEmpty: true).map { String($0) }
             let timestamp = TimeInterval(fields[index + 4]) ?? 0
             let subject = String(fields[index + 5])
             return Self(
@@ -173,6 +179,7 @@ struct HistoryEntry: Identifiable, Sendable {
 }
 
 struct HistoryGraph: Sendable {
+    let id = UUID()
     var tips = HistoryTips()
     private(set) var rows = [HistoryEntry]()
     private var positions = [String: Int]()
@@ -183,8 +190,10 @@ struct HistoryGraph: Sendable {
     private var resolvedID = false
     static let pageSize = 400
 
+    func index(of id: String?) -> Int? { id.flatMap { positions[$0] } }
+
     func entry(_ id: String?, offset: Int = 0) -> HistoryEntry? {
-        guard let id, let index = positions[id], rows.indices.contains(index + offset) else { return nil }
+        guard let index = index(of: id), rows.indices.contains(index + offset) else { return nil }
         return rows[index + offset]
     }
 

@@ -483,8 +483,30 @@ final class RepoActionTests: XCTestCase {
         await expectFailure(action)
     }
 
+    func testGitDirectoryLookupPreservesEmbeddedNewlines() async throws {
+        let moved = parent.appendingPathComponent("line\nbreak")
+        try FileManager.default.moveItem(atPath: path, toPath: moved.path)
+        let repo = try await Repository.load(path: moved.path, exclusions: [])
+        let refreshed = try await repo.reloaded(exclusions: [])
+        XCTAssertEqual(refreshed.id, Discovery.canonical(moved.path + "/.git"))
+        XCTAssertEqual(refreshed.trees.first?.identity?.admin, refreshed.id)
+        XCTAssertEqual(refreshed.trees.first?.ready, true)
+    }
+
+    func testCancellationWakesTheCommandWaitingForExit() async throws {
+        let job = Task { try await Command.run("/bin/sleep", ["2"], at: path) }
+        try await Task.sleep(for: .milliseconds(50))
+        job.cancel()
+        do {
+            _ = try await job.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+    }
+
     func testBoundedCommandOutputAndExclusiveDownload() async throws {
         let data = Data(repeating: 65, count: 260000) + Data("END".utf8)
+        let prefix = try await Command.run("/bin/cat", [], at: path, input: data, output: .prefix(65_537))
+        XCTAssertEqual(prefix, data.prefix(65_537))
         let tail = try await Command.run("/bin/cat", [], at: path, input: data, output: .tail(3))
         XCTAssertEqual(tail, Data("END".utf8))
         let item = parent.appendingPathComponent("out.zip")

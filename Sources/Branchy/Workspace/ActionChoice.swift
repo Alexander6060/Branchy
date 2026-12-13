@@ -26,7 +26,8 @@ struct ActionChoice: View {
                 if values.count > 4 {
                     BranchySearch("Filter choices", text: $search, autoFocus: true)
                 }
-                let matches = values.filter { BranchSearch.score(label($0), query: search) != nil }
+                let query = BranchQuery(search)
+                let matches = values.filter { query.score(label($0)) != nil }
                 ScrollView {
                     LazyVStack(spacing: 2) {
                         if matches.isEmpty { Text("No matches").foregroundStyle(Color.branchyDetail) }

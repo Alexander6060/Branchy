@@ -11,6 +11,25 @@ open dist/Branchy.app
 
 The debug build targets the current Mac. Run `Scripts/build.sh` without arguments for a universal release build. Both generate the Dock icon from the [editable SVG](brand/branchy-icon.svg), bundle the menu mark and verify the signature.
 
+## Measure local performance
+
+```sh
+BRANCHY_BENCHMARK=1 swift test -c release --filter PerformanceTests
+```
+
+The benchmark uses synthetic Git output and a temporary repository. Each timing is the median of nine runs after one warm-up. Branch sorting and subsequent searches have separate timings. History and worktree refresh timings include Git processes. Compare builds on the same Mac with the same Git installation and similar background activity.
+
+### Profile the Mac app
+
+Use a release build, a test library and the same window size for both runs. Record timings separately from Instruments sampling.
+
+1. Launch with one repository, then with several. Time the first visible window and the selected worktree's history and commit details separately. Record the first launch of a new build separately from repeat launches.
+2. Switch among linked worktrees eight times. Check that each restores its own selected commit and filters. Repeat after loading several pages of history. Switch again while Git is still reading, then check that the graph and inspector match the last selection.
+3. Scroll 320 rows, then cross the 400-commit page boundary. Use Time Profiler to check row layout and record how long the next page takes. Check mouse selection, arrow keys, Return and the context menu.
+4. Leave the window untouched for two refresh intervals. Measure physical memory and CPU time for Branchy and its Git processes. Edit a file in another worktree and change a local ref. Each affected project should refresh on the next interval.
+
+Automatic refresh uses macOS file events for trusted checkouts and their Git directories. Branchy checks the whole library after lost events, on wake and at the first scheduled check after five minutes. Manual mode stops the timer and file monitor.
+
 ## Package a release
 
 Check the version and build number in [Info.plist](../Scripts/Info.plist). Run `Scripts/package.sh` to create `dist/Branchy-macOS-universal.zip`. The script extracts the archive, verifies the signature and both architectures, and prints the SHA-256 checksum. Local builds and CI use ad hoc signing by default.

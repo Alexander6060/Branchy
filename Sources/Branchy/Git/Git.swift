@@ -4,9 +4,9 @@ enum Git {
     private static let queue = WriteQueue()
     static func run(
         _ args: [String], at path: String, input: Data? = nil,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:], output: Command.Output = .memory
     ) async throws -> String {
-        let data = try await Command.run("git", args, at: path, input: input, environment: environment)
+        let data = try await Command.run("git", args, at: path, input: input, environment: environment, output: output)
         return String(decoding: data, as: UTF8.self)
     }
 
@@ -83,5 +83,14 @@ private actor WriteQueue {
             if waiting[key]?.isEmpty == false { waiting[key]?.removeFirst().resume() } else { waiting[key] = nil }
         }
         return try await operation()
+    }
+}
+
+// Git delimits fields with ASCII bytes. Split without walking Unicode grapheme
+// clusters and keep slices of the original buffer until a field is needed.
+extension StringProtocol where UTF8View.SubSequence == Substring.UTF8View {
+    func gitFields(_ separator: Unicode.Scalar, maxSplits: Int = .max, omittingEmpty: Bool = false) -> [Substring] {
+        utf8.split(separator: UInt8(ascii: separator), maxSplits: maxSplits, omittingEmptySubsequences: omittingEmpty)
+            .map { Substring($0) }
     }
 }

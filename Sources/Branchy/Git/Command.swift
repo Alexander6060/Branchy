@@ -9,6 +9,7 @@ struct BranchyError: LocalizedError, Sendable {
 enum Command {
     enum Output: Sendable {
         case memory
+        case prefix(Int)
         case tail(Int)
         case file(URL)
     }
@@ -23,8 +24,20 @@ enum Command {
 
     static func executable(_ name: String) -> String? {
         if name.hasPrefix("/") { return FileManager.default.isExecutableFile(atPath: name) ? name : nil }
-        return directories.map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+        return directories.lazy.map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
+
+    // /usr/bin/git launches the selected developer tool on every invocation.
+    // Resolve that tool once, keeping the normal PATH priority and fallback.
+    private static let appleGit: String? = {
+        let lookup = ChildProcess(
+            binary: "/usr/bin/xcrun", arguments: ["--find", "git"], directory: "/", environment: [:])
+        guard let data = try? lookup.execute(input: nil, mode: .memory),
+            let path = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .newlines),
+            path.hasPrefix("/")
+        else { return nil }
+        return path
+    }()
 
     static func run(
         _ executable: String, _ arguments: [String], at path: String, input: Data? = nil,
@@ -34,7 +47,8 @@ enum Command {
         guard let binary = self.executable(executable) else {
             throw BranchyError("Couldn’t find \(executable). Install it and try again.")
         }
-        let job = ChildProcess(binary: binary, arguments: arguments, directory: path, environment: environment)
+        let tool = binary == "/usr/bin/git" ? appleGit.flatMap(Self.executable) ?? binary : binary
+        let job = ChildProcess(binary: tool, arguments: arguments, directory: path, environment: environment)
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
@@ -106,21 +120,33 @@ private final class ChildProcess: @unchecked Sendable {
         }
         defer { try? source?.close() }
         process.standardInput = source ?? FileHandle.nullDevice
+        // waitUntilExit can spend another run loop interval waiting after stdout closes.
+        let terminated = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in terminated.signal() }
         try lock.withLock {
             if cancelled { throw CancellationError() }
             try process.run()
         }
+        // FileHandle can retain every temporary buffer until the dispatch job ends.
+        func readChunk() throws -> Data? {
+            try autoreleasepool { try pipe.fileHandleForReading.read(upToCount: 65536) }
+        }
         var data = Data()
         switch mode {
         case .memory: data = try pipe.fileHandleForReading.readToEnd() ?? Data()
+        case .prefix(let limit):
+            // Keep draining stdout so Git can exit and report errors even for large diffs.
+            while let chunk = try readChunk(), !chunk.isEmpty {
+                if data.count < limit { data.append(chunk.prefix(limit - data.count)) }
+            }
         case .tail(let limit):
-            while let chunk = try pipe.fileHandleForReading.read(upToCount: 65536), !chunk.isEmpty {
+            while let chunk = try readChunk(), !chunk.isEmpty {
                 data.append(chunk)
                 if data.count > max(0, limit) { data = data.suffix(max(0, limit)) }
             }
         case .file: break
         }
-        process.waitUntilExit()
+        terminated.wait()
         if lock.withLock({ cancelled }) { throw CancellationError() }
         if process.terminationStatus != 0 {
             try errors.seek(toOffset: 0)

@@ -30,7 +30,7 @@ struct QuickMenu: View {
                 Spacer()
                 if library.working || library.loading { ProgressView().controlSize(.small) }
                 Button {
-                    library.refresh(all: true)
+                    library.refresh(.all)
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
@@ -86,8 +86,7 @@ struct QuickMenu: View {
         .onAppear {
             search = ""
             expandedDetached.removeAll()
-            library.start()
-            library.refresh(force: false, all: true)
+            library.refresh(.all, force: false)
         }
         .onChange(of: library.sheet?.id) { if library.sheet != nil { reveal() } }
         .onChange(of: library.failure) { if library.failure != nil { reveal() } }

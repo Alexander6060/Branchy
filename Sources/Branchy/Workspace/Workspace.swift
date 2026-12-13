@@ -4,6 +4,7 @@ struct Workspace: View {
     @EnvironmentObject var library: Library
     @Binding var quickActions: Bool
     @State private var choosingBranch = false
+    @State private var branchSearch: BranchSearch?
     @AppStorage("hideSidebar") private var hideSidebar = false
 
     var body: some View {
@@ -20,12 +21,15 @@ struct Workspace: View {
                         VStack(spacing: 0) {
                             WorkspaceHeader(
                                 repo: repo, tree: tree, hideSidebar: $hideSidebar, choosingBranch: $choosingBranch)
-                            detail(repo, tree).id(tree.path)
+                            detail(repo, tree).id(library.page == .history ? repo.id : tree.path)
                                 .disabled(choosingBranch).accessibilityHidden(choosingBranch)
                                 .opacity(choosingBranch ? 0 : 1)
                                 .overlay {
                                     if choosingBranch {
-                                        CheckoutList(repo: repo, tree: tree, open: $choosingBranch)
+                                        withBranches(repo) { branches in
+                                            CheckoutList(
+                                                repo: repo, tree: tree, branches: branches, open: $choosingBranch)
+                                        }
                                     }
                                 }
                         }
@@ -89,6 +93,20 @@ struct Workspace: View {
     }
 
     @ViewBuilder
+    private func withBranches<Content: View>(_ repo: Repository, @ViewBuilder content: (BranchSearch?) -> Content)
+        -> some View
+    {
+        // Keep the search field mounted while a refresh replaces the branch list.
+        let current = branchSearch?.refs == repo.refs
+        content(current ? branchSearch : nil)
+            .task(id: repo.refs) {
+                guard !current else { return }
+                let index = await BranchSearch(repo.refs)
+                if !Task.isCancelled { branchSearch = index }
+            }
+    }
+
+    @ViewBuilder
     func detail(_ repo: Repository, _ tree: Checkout) -> some View {
         VStack(spacing: 0) {
             if let reason = tree.unavailable {
@@ -108,8 +126,8 @@ struct Workspace: View {
                     switch library.page {
                     case .history:
                         HistoryView(
-                            path: tree.path, branch: tree.branch, revision: library.revision,
-                            focus: library.focus
+                            target: .init(
+                                path: tree.path, branch: tree.branch, revision: library.revision, focus: library.focus)
                         ) { library.refresh() }
                     case .changes:
                         if tree.bare {
@@ -121,7 +139,10 @@ struct Workspace: View {
                                 library.refresh()
                             }
                         }
-                    case .branches: BranchList(repo: repo, tree: tree)
+                    case .branches:
+                        withBranches(repo) { branches in
+                            BranchList(repo: repo, tree: tree, branches: branches)
+                        }
                     case .tools: RepositoryTools(repo: repo, tree: tree)
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)

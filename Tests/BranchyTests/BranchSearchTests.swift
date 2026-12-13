@@ -12,16 +12,39 @@ final class BranchSearchTests: XCTestCase {
         BranchRef(name: name, upstream: "", remote: true, oid: "def", upstreamRemote: "", upstreamRef: "")
     }
 
-    func testFuzzyMatchesUseOrderedCharactersWithLocalsFirst() {
+    func testFuzzyMatchesUseOrderedCharactersWithLocalsFirst() async {
         let refs = [
             remote("origin/ftc"), local("feature/tidy-cache"), local("ftc"), local("tc/f"), remote("origin/main"),
         ]
+        let search = await BranchSearch(refs)
         XCTAssertEqual(
-            BranchSearch.matches(refs, query: "F t C").map(\.name),
+            search.matches(query: "F t C").map(\.name),
             ["ftc", "feature/tidy-cache", "origin/ftc"])
-        XCTAssertEqual(BranchSearch.matches(refs, query: "").map(\.remote), [false, false, false, true, true])
-        XCTAssertEqual(BranchSearch.matches(refs, query: "origmn").map(\.name), ["origin/main"])
-        XCTAssertTrue(BranchSearch.matches(refs, query: "zzz").isEmpty)
+        XCTAssertEqual(search.matches(query: "").map(\.remote), [false, false, false, true, true])
+        XCTAssertEqual(search.matches(query: "origmn").map(\.name), ["origin/main"])
+        XCTAssertTrue(search.matches(query: "zzz").isEmpty)
+    }
+
+    func testRankingKeepsNaturalTiesAndUnicodeMatchesAcrossQueries() async {
+        let search = await BranchSearch([
+            local("fix-10"), local("fix-02"), local("f-i-x/fix"), local("f-i-x"),
+            local("café/修正"), remote("fix"),
+        ])
+        XCTAssertEqual(search.matches(query: "FIX").map(\.name), ["fix-02", "fix-10", "f-i-x/fix", "f-i-x", "fix"])
+        XCTAssertEqual(search.matches(query: "CAFE\u{301} 修").map(\.name), ["café/修正"])
+        XCTAssertEqual(search.matches(query: "C正").map(\.name), ["café/修正"])
+        XCTAssertEqual(search.matches(query: "   "), search.matches(query: ""))
+    }
+
+    func testAmbiguousTrackingStillRequiresAnExplicitLocalName() {
+        let tree = Checkout(path: "/repo")
+        let ref = remote("origin/tip")
+        let refs = [ref, local("a", tracking: "tip"), local("b", tracking: "tip")]
+        let repo = Repository(id: "/repo/.git", trees: [tree], refs: refs, remotes: ["origin"])
+        XCTAssertNil(repo.checkoutTarget(for: ref).action(in: tree))
+        let named = Repository(
+            id: repo.id, trees: [tree], refs: refs + [local("tip", tracking: "tip")], remotes: repo.remotes)
+        XCTAssertEqual(named.checkoutTarget(for: ref).action(in: tree)?.source, "tip")
     }
 
     func testRemoteSwitchUsesActualTrackingBranchAndNeverReassignsAnOccupiedTree() throws {

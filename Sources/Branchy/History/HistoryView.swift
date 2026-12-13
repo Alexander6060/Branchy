@@ -1,40 +1,22 @@
 import SwiftUI
 
 struct HistoryView: View {
-    let path: String
-    let branch: String
-    let revision: Int
-    let focus: String?
+    let target: HistorySession.Target
     let onRefresh: () -> Void
 
-    @State private var graph = HistoryGraph()
-    @State private var filter = HistoryFilter()
-    @State private var selected: String?
-    @State private var loading = true
-    @State private var generation = 0
-    @State private var error: String?
+    @StateObject private var history = HistorySession()
     @State private var sheet: HistorySheet?
     @State private var notice = ""
     @State private var failure: String?
     @State private var showScope = false
     @State private var showFilters = false
     @State private var showInspector = true
-    @MainActor private static var positions: [String: Position] = [:]
 
-    private struct Position {
-        let selected: String?
-        let filter: HistoryFilter
-        let count: Int
-    }
-
-    private struct Request: Hashable {
-        let path: String
-        let revision: Int
-        let filter: HistoryFilter
-    }
-
-    private var entry: HistoryEntry? { graph.entry(selected) }
-    private var request: Request { Request(path: path, revision: revision, filter: filter) }
+    private var displayed: HistorySession.Target { history.displayed ?? target }
+    private var switching: Bool { displayed.path != target.path }
+    private var graph: HistoryGraph { history.graph }
+    private var filter: HistoryFilter { history.filter }
+    private var entry: HistoryEntry? { graph.entry(history.selected) }
 
     var body: some View {
         HSplitView {
@@ -48,29 +30,33 @@ struct HistoryView: View {
             .layoutPriority(1)
             if showInspector, let entry {
                 HistoryInspector(
-                    path: path, row: entry, head: entry.id == graph.tips.head,
+                    path: displayed.path, row: entry, head: entry.id == graph.tips.head,
                     jump: jump, fileHistory: fileHistory,
                     diff: { file, blame in sheet = .diff(entry, file, blame, false) }
                 ) {
                     menu(entry)
                 }
-                .id(entry.id)
+                .id(displayed.path + entry.id)
                 .frame(minWidth: 305, idealWidth: 325, maxWidth: 440)
             }
         }
-        .onChange(of: focus, initial: true) { previous, target in
-            if let target {
-                filter = HistoryFilter(ref: target)
-                selected = nil
-            } else if previous != nil {
-                filter = HistoryFilter()
-            } else if let position = Self.positions[path] {
-                selected = position.selected
-                filter = position.filter
+        // Keep the table mounted across linked checkouts. Never offer actions
+        // on the outgoing checkout while Git reads the new selection.
+        .disabled(switching)
+        .allowsHitTesting(!switching)
+        .accessibilityHidden(switching)
+        .opacity(switching ? 0 : 1)
+        .overlay { if switching { ProgressView("Reading history…").controlSize(.small) } }
+        .onChange(of: target, initial: true) { previous, next in
+            if previous.path != next.path {
+                showFilters = false
+                showScope = false
+                showInspector = true
+                notice = ""
             }
+            history.show(next)
         }
-        .onDisappear { Self.positions[path] = Position(selected: selected, filter: filter, count: graph.rows.count) }
-        .task(id: request) { await load() }
+        .onDisappear { history.close() }
         .branchyDialog(item: $sheet) { presentation in
             switch presentation {
             case .operation(let action):
@@ -80,7 +66,7 @@ struct HistoryView: View {
                 }
             case .diff(let row, let file, let blame, let compare):
                 HistoryDiff(
-                    path: path, row: row, tips: graph.tips, compare: compare,
+                    path: target.path, row: row, tips: graph.tips, compare: compare,
                     fileHistory: fileHistory, selected: file?.id, blame: blame)
             }
         }
@@ -103,14 +89,14 @@ struct HistoryView: View {
             .buttonStyle(BranchyButton(.plain))
             .popover(isPresented: $showScope) {
                 HistoryReferences(tips: graph.tips, selection: filter.ref, includeAll: true) { ref in
-                    filter.ref = ref
+                    history.filter.ref = ref
                     showScope = false
                 }
             }
             .frame(minWidth: 85, idealWidth: 123, maxWidth: 175, alignment: .leading)
             .accessibilityLabel("History scope, \(scopeName)")
             Spacer(minLength: 0)
-            BranchySearch("Message or SHA", text: $filter.message, findShortcut: true)
+            BranchySearch("Message or SHA", text: $history.filter.message, findShortcut: true)
                 .frame(minWidth: 75, maxWidth: 230)
             HStack(spacing: 0) {
                 if let entry {
@@ -154,11 +140,11 @@ struct HistoryView: View {
     private var filters: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Filter history").font(.system(size: 15, weight: .semibold))
-            BranchySearch("Author name or email", text: $filter.author, autoFocus: true)
-            BranchySearch("File or folder path", text: $filter.file)
-            Toggle("Merge commits only", isOn: $filter.mergesOnly)
+            BranchySearch("Author name or email", text: $history.filter.author, autoFocus: true)
+            BranchySearch("File or folder path", text: $history.filter.file)
+            Toggle("Merge commits only", isOn: $history.filter.mergesOnly)
             HStack {
-                Button("Clear filters") { filter = HistoryFilter(ref: filter.ref) }.buttonStyle(BranchyButton())
+                Button("Clear filters") { history.filter = HistoryFilter(ref: filter.ref) }.buttonStyle(BranchyButton())
                     .disabled(!filter.omitsCommits)
                 Spacer()
                 Button("Done") { showFilters = false }.buttonStyle(BranchyButton(.primary)).keyboardShortcut(
@@ -186,7 +172,7 @@ struct HistoryView: View {
                     )
                     .lineLimit(1).truncationMode(.middle)
                     Spacer()
-                    Button("Clear filters") { filter = HistoryFilter(ref: filter.ref) }.buttonStyle(
+                    Button("Clear filters") { history.filter = HistoryFilter(ref: filter.ref) }.buttonStyle(
                         BranchyButton(.plain)
                     ).controlSize(.small)
                 }
@@ -199,23 +185,23 @@ struct HistoryView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let error {
+        if let error = history.error {
             VStack(spacing: 12) {
                 BranchyEmpty("Can’t read history", systemImage: "exclamationmark.triangle", description: error)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    if filter != HistoryFilter() { Button("Show all branches") { filter = HistoryFilter() } }
+                    if filter != HistoryFilter() { Button("Show all branches") { history.filter = HistoryFilter() } }
                     Button("Refresh", action: onRefresh)
                 }.buttonStyle(BranchyButton())
             }.padding(.bottom, 20).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if graph.rows.isEmpty {
-            if loading {
+            if history.loading {
                 ProgressView("Reading history…").controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if filter != HistoryFilter() {
                 VStack(spacing: 12) {
                     BranchyEmpty("No matching commits", systemImage: "magnifyingglass")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Clear filters") { filter = HistoryFilter() }.buttonStyle(BranchyButton())
+                    Button("Clear filters") { history.filter = HistoryFilter() }.buttonStyle(BranchyButton())
                 }.padding(.bottom, 20).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 BranchyEmpty(
@@ -226,8 +212,8 @@ struct HistoryView: View {
             }
         } else {
             HistoryTable(
-                graph: graph, branch: branch, selected: $selected,
-                canLoadMore: !loading && graph.filter == filter, loadMore: more,
+                graph: graph, path: displayed.path, branch: displayed.branch, selected: $history.selected,
+                canLoadMore: !switching && !history.loading && graph.filter == filter, loadMore: history.more,
                 showDiff: { sheet = .diff($0, nil, false, false) }, actions: menu)
         }
     }
@@ -250,55 +236,18 @@ struct HistoryView: View {
     }
 
     private func present(_ kind: HistoryOperation.Kind, _ row: HistoryEntry) {
-        selected = row.id
+        history.selected = row.id
         sheet = .operation(
-            HistoryOperation(path: path, branch: branch, head: graph.tips.head, commit: row.commit, kind: kind))
+            HistoryOperation(
+                path: target.path, branch: target.branch, head: graph.tips.head, commit: row.commit, kind: kind))
     }
 
     private func jump(_ id: String) {
-        if graph.entry(id) != nil { selected = id } else { filter = HistoryFilter(ref: id) }
+        if graph.entry(id) != nil { history.selected = id } else { history.filter = HistoryFilter(ref: id) }
     }
 
     private func fileHistory(_ path: String) {
-        filter = HistoryFilter(ref: filter.ref, file: path)
-    }
-
-    private func load() async {
-        generation += 1
-        loading = true
-        do {
-            let sameQuery = graph.filter == filter
-            if !sameQuery && filter.omitsCommits { try await Task.sleep(for: .milliseconds(180)) }
-            let previousCount = sameQuery ? graph.rows.count : 0
-            let saved = Self.positions[path]
-            let savedCount = graph.rows.isEmpty && saved?.filter == filter ? (saved?.count ?? 0) : 0
-            let result = try await HistoryGraph.read(
-                at: path, filter: filter,
-                limit: max(HistoryGraph.pageSize, previousCount, savedCount))
-            try Task.checkCancellation()
-            let retained = sameQuery || graph.rows.isEmpty ? result.entry(selected) : nil
-            let current = filter.ref.isEmpty ? result.entry(result.tips.head) : nil
-            selected = retained?.id ?? current?.id ?? result.rows.first?.id
-            graph = result
-            error = nil
-        } catch {
-            guard !Task.isCancelled else { return }
-            self.error = error.localizedDescription
-            graph = HistoryGraph()
-        }
-        loading = false
-    }
-
-    private func more() async {
-        guard !loading, graph.filter == filter else { return }
-        let current = generation
-        do {
-            let result = try await graph.nextPage(at: path)
-            guard !Task.isCancelled, generation == current else { return }
-            graph = result
-        } catch {
-            if !Task.isCancelled && generation == current { self.error = error.localizedDescription }
-        }
+        history.filter = HistoryFilter(ref: filter.ref, file: path)
     }
 }
 

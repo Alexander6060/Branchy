@@ -5,6 +5,7 @@ import SwiftUI
 struct CheckoutList: View {
     let repo: Repository
     let tree: Checkout
+    let branches: BranchSearch?
     @Binding var open: Bool
     @EnvironmentObject private var library: Library
     @State private var query = ""
@@ -14,7 +15,7 @@ struct CheckoutList: View {
     @FocusState private var editingName: Bool
 
     var body: some View {
-        let matches = BranchSearch.matches(repo.refs, query: query)
+        let matches = branches?.matches(query: query) ?? []
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 BranchySearch("Find a branch to check out", text: $query, autoFocus: true)
@@ -34,7 +35,9 @@ struct CheckoutList: View {
             .padding(.horizontal, 18).padding(.vertical, 14)
             .background(Color.branchyPanel)
             Divider()
-            if matches.isEmpty {
+            if branches == nil {
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if matches.isEmpty {
                 BranchyEmpty(
                     query.isEmpty ? "No branches yet" : "No matching branches",
                     systemImage: "arrow.triangle.branch",
@@ -132,7 +135,7 @@ struct CheckoutList: View {
                     TextField("Local tracking branch", text: $localName)
                         .focused($editingName).onSubmit { choose(ref) }
                     Button("Check Out") { choose(ref) }.buttonStyle(BranchyButton(.primary))
-                        .disabled(localName.isEmpty || repo.branches.contains { $0.name == localName })
+                        .disabled(localName.isEmpty || repo.localBranch(localName) != nil)
                 }.padding(.horizontal, 10).padding(.bottom, 8)
             }
         }
@@ -147,7 +150,7 @@ struct CheckoutList: View {
             editingName = true
             return
         }
-        if renaming == ref.id, localName.isEmpty || repo.branches.contains(where: { $0.name == localName }) { return }
+        if renaming == ref.id, localName.isEmpty || repo.localBranch(localName) != nil { return }
         guard let action = target.action(in: tree, named: renaming == ref.id ? localName : "") else { return }
         open = false
         library.perform(action)

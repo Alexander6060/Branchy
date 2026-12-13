@@ -33,9 +33,30 @@ enum Presentation: Identifiable {
     }
 }
 
+enum RefreshScope: Equatable {
+    case selected
+    case containing(String)
+    case all
+    case projects(Set<String>)
+
+    func includes(_ repository: Repository, selection: String) -> Bool {
+        switch self {
+        case .selected: repository.trees.contains { $0.path == selection }
+        case .containing(let path): repository.trees.contains { $0.path == path }
+        case .all: true
+        case .projects(let ids): ids.contains(repository.id)
+        }
+    }
+}
+
 @MainActor
 final class Library: ObservableObject {
-    @Published private(set) var repositories: [Repository] = []
+    @Published private(set) var repositories: [Repository] = [] {
+        didSet {
+            orderedCache = nil
+            monitor?.watch(repositories, excluding: exclusions)
+        }
+    }
     @Published var selection = UserDefaults.standard.string(forKey: "selection") ?? "" {
         didSet { UserDefaults.standard.set(selection, forKey: "selection") }
     }
@@ -43,11 +64,16 @@ final class Library: ObservableObject {
         didSet {
             UserDefaults.standard.set(exclusions, forKey: "exclusions")
             CheckoutAccess.shared.sync(repositories, excluding: exclusions)
-            refresh(all: true)
+            monitor?.watch(repositories, excluding: exclusions)
+            needsFullRefresh = true
+            refresh(.all)
         }
     }
     @Published var pinned = UserDefaults.standard.stringArray(forKey: "pinned") ?? [] {
-        didSet { UserDefaults.standard.set(pinned, forKey: "pinned") }
+        didSet {
+            orderedCache = nil
+            UserDefaults.standard.set(pinned, forKey: "pinned")
+        }
     }
     @Published var page: WorkspacePage = .history
     @Published var focus: String?
@@ -60,37 +86,53 @@ final class Library: ObservableObject {
     @Published var loading = false
     @Published var missing: [String] = []
     @Published var lastRefresh: Date?
-    private var started = false
+    private var monitor: RepositoryMonitor?
+    private var needsFullRefresh = false
     private var generation = 0
     private var toast: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
+
+    init(restore: Bool = false) {
+        guard restore else { return }
+        CheckoutAccess.shared.sync([], excluding: exclusions)
+        let roots = UserDefaults.standard.stringArray(forKey: "roots") ?? []
+        guard !roots.isEmpty else { return }
+        loading = true
+        Task {
+            let results = await restoreRoots(roots, approvals: savedIdentities, excluding: exclusions)
+            let opened = merge(results, for: roots, into: [])
+            missing = opened.failures.map(\.path)
+            if tree == nil, let first = opened.preferred { select(first) }
+            finishOpening()
+        }
+    }
+
     private func invalidateRefresh() {
         generation += 1
+        if refreshTask != nil { monitor?.rescan() }
         refreshTask?.cancel()
         refreshTask = nil
     }
     var current: Repository? { repositories.first { $0.trees.contains { $0.path == selection } } }
     var tree: Checkout? { current?.trees.first { $0.path == selection } }
+    private var orderedCache: [Repository]?
     var ordered: [Repository] {
-        repositories.sorted { a, b in
-            let aPinned = pinned.contains(a.id)
-            let bPinned = pinned.contains(b.id)
-            return aPinned == bPinned ? a.name.localizedStandardCompare(b.name) == .orderedAscending : aPinned
+        if let orderedCache { return orderedCache }
+        let pins = Set(pinned)
+        var entries = repositories.map { (repo: $0, pinned: pins.contains($0.id), name: $0.name) }
+        entries.sort { a, b in
+            if a.pinned != b.pinned { return a.pinned }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
         }
-    }
-
-    func start() {
-        guard !started else { return }
-        CheckoutAccess.shared.sync([], excluding: exclusions)
-        started = true
-        let roots = UserDefaults.standard.stringArray(forKey: "roots") ?? []
-        if !roots.isEmpty { add(roots, selecting: selection, startup: true) }
+        let result = entries.map { $0.repo }
+        orderedCache = result
+        return result
     }
 
     func save() {
         CheckoutAccess.shared.sync(repositories, excluding: exclusions)
         let roots = repositories.map(\.defaultPath) + missing
-        let saved = savedIdentities
+        let saved = missing.isEmpty ? [:] : savedIdentities
         let offline = Set(missing.compactMap { saved[$0]?.common })
         var approvals = saved.filter { offline.contains($0.value.common) }
         for repo in repositories { approvals.merge(repo.approvals) { _, latest in latest } }
@@ -104,9 +146,9 @@ final class Library: ObservableObject {
     }
 
     func select(_ path: String, page: WorkspacePage = .history, ref: String? = nil) {
-        self.page = page
-        focus = ref
-        selection = path
+        if self.page != page { self.page = page }
+        if focus != ref { focus = ref }
+        if selection != path { selection = path }
     }
 
     func forget(_ repo: Repository) {
@@ -127,7 +169,7 @@ final class Library: ObservableObject {
         if panel.runModal() == .OK { add(panel.urls.map(\.path)) }
     }
 
-    func add(_ paths: [String], selecting: String? = nil, startup: Bool = false) {
+    func add(_ paths: [String]) {
         guard !paths.isEmpty else { return }
         guard !loading, !working else {
             failure = "Wait for the current operation before opening another repository."
@@ -135,83 +177,149 @@ final class Library: ObservableObject {
         }
         loading = true
         invalidateRefresh()
-        let excluded = exclusions
-        let approvals = startup ? savedIdentities : nil
         Task {
-            let results = await Repository.open(paths, exclusions: excluded, approvals: approvals)
-            var errors = [String]()
-            var preferred: String?
-            for (path, result) in zip(paths, results) {
-                switch result {
-                case .success(let repo):
-                    update(repo)
-                    missing.removeAll { $0 == path }
-                    let canonical = Discovery.canonical(path)
-                    if preferred == nil {
-                        preferred = repo.trees.first { $0.path == canonical }?.path ?? repo.defaultPath
-                    }
-                case .failure(let error):
-                    if startup && !missing.contains(path) { missing.append(path) }
-                    errors.append("\(path)\n\(error.localizedDescription)")
+            let results = await Repository.open(paths, exclusions: exclusions)
+            let opened = merge(results, for: paths, into: repositories)
+            if let first = opened.preferred { select(first) }
+            if !opened.failures.isEmpty {
+                failure = opened.failures.prefix(5).map { "\($0.path)\n\($0.error.localizedDescription)" }
+                    .joined(separator: "\n\n")
+            }
+            finishOpening()
+        }
+    }
+
+    private func restoreRoots(_ roots: [String], approvals: [String: CheckoutIdentity], excluding excluded: [String])
+        async -> [Result<Repository, Error>]
+    {
+        // A linked checkout shares its saved root's common Git directory.
+        guard roots.count > 1, let common = approvals[selection]?.common,
+            let index = roots.firstIndex(where: { approvals[$0]?.common == common })
+        else { return await Repository.open(roots, exclusions: excluded, approvals: approvals) }
+
+        var rest = roots
+        let first = rest.remove(at: index)
+        let priority = await Repository.open([first], exclusions: excluded, approvals: approvals)
+        if case .success(let repo) = priority.first, exclusions == excluded,
+            repo.trees.contains(where: { $0.path == selection })
+        {
+            CheckoutAccess.shared.sync([repo], excluding: excluded)
+            repositories = [repo]
+        }
+        var results = await Repository.open(rest, exclusions: excluded, approvals: approvals)
+        results.insert(contentsOf: priority, at: index)
+        return results
+    }
+
+    private func merge(_ results: [Result<Repository, Error>], for paths: [String], into existing: [Repository])
+        -> (preferred: String?, failures: [(path: String, error: Error)])
+    {
+        var projects = existing
+        var indices = Dictionary(uniqueKeysWithValues: projects.indices.map { (projects[$0].id, $0) })
+        var preferred: String?
+        var failures = [(String, Error)]()
+        var offline = missing
+        for (path, result) in zip(paths, results) {
+            switch result {
+            case .success(let repo):
+                if let index = indices[repo.id] {
+                    projects[index] = repo
+                } else {
+                    indices[repo.id] = projects.count
+                    projects.append(repo)
                 }
+                offline.removeAll { $0 == path }
+                if preferred == nil {
+                    let canonical = Discovery.canonical(path)
+                    preferred = repo.trees.first { $0.path == canonical }?.path ?? repo.defaultPath
+                }
+            case .failure(let error):
+                failures.append((path, error))
             }
-            if let selecting, repositories.contains(where: { $0.trees.contains { $0.path == selecting } }) {
-                select(selecting)
-            } else if let preferred {
-                select(preferred)
-            }
-            loading = false
-            save()
-            if exclusions != excluded { refresh(all: true) }
-            if !errors.isEmpty && !startup { failure = errors.prefix(5).joined(separator: "\n\n") }
+        }
+        if preferred != nil {
+            repositories = projects
+            lastRefresh = Date()
+        }
+        if missing != offline { missing = offline }
+        return (preferred, failures)
+    }
+
+    private func finishOpening() {
+        loading = false
+        save()
+        if needsFullRefresh { refresh(.all) }
+    }
+
+    func refreshPeriodically(every seconds: Int) async {
+        guard seconds > 0 else { return }
+        let monitor = RepositoryMonitor()
+        self.monitor = monitor
+        if !repositories.isEmpty {
+            monitor.watch(repositories, excluding: exclusions)
+            monitor.rescan()
+        }
+        defer { if self.monitor === monitor { self.monitor = nil } }
+        while !Task.isCancelled {
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            guard !loading, !working, refreshTask == nil else { continue }
+            refresh(monitor.takeChanges(), force: false)
         }
     }
 
-    private func update(_ repo: Repository) {
-        if let index = repositories.firstIndex(where: { $0.id == repo.id }) {
-            if repositories[index] != repo { repositories[index] = repo }
-        } else {
-            repositories.append(repo)
-        }
-        lastRefresh = Date()
-    }
-
-    func refresh(force: Bool = true, all: Bool = false) {
-        guard !loading, !working else { return }
-        let targets = all ? repositories : [current].compactMap { $0 }
-        guard !targets.isEmpty, force || refreshTask == nil else { return }
+    func refresh(_ requested: RefreshScope = .selected, force: Bool = true) {
+        guard !loading, !working, force || refreshTask == nil else { return }
+        // Exclusions can change during a write or an open. Keep this pending until a full scan finishes.
+        let scope: RefreshScope = needsFullRefresh ? .all : requested
+        let indices = repositories.indices.filter { scope.includes(repositories[$0], selection: selection) }
+        guard !indices.isEmpty else { return }
         invalidateRefresh()
         let ticket = generation
         let excluded = exclusions
+        let targets = indices.map { repositories[$0] }
         refreshTask = Task {
             defer { if ticket == generation { refreshTask = nil } }
-            let results = await targets.concurrentMap(limit: 3) { repo -> Result<Repository, Error> in
-                do { return .success(try await repo.reloaded(exclusions: excluded)) } catch {
-                    return .failure(error)
-                }
+            let results = await targets.concurrentMap(limit: 3) { repo -> Result<Repository?, Error> in
+                do {
+                    let fresh = try await repo.reloaded(exclusions: excluded)
+                    return .success(fresh == repo ? nil : fresh)
+                } catch { return .failure(error) }
             }
             guard ticket == generation, !Task.isCancelled else { return }
-            for (previous, result) in zip(targets, results) {
+            var projects = repositories
+            var changed = false
+            var saveRoots = false
+            for (index, result) in zip(indices, results) {
+                let previous = repositories[index]
+                let next: Repository
                 switch result {
-                case .success(let repo) where previous.id == repo.id:
-                    if previous.id == current?.id && (previous != repo || force || page == .changes || page == .tools) {
-                        revision += 1
+                case .success(let fresh):
+                    if previous.trees.contains(where: { $0.path == selection }) {
+                        if fresh != nil || force || page == .changes || page == .tools { revision += 1 }
+                        if let fresh, !fresh.trees.contains(where: { $0.path == selection }) {
+                            select(fresh.defaultPath)
+                        }
                     }
-                    update(repo)
-                    if previous.trees.contains(where: { $0.path == selection }) && tree == nil {
-                        select(repo.defaultPath)
-                    }
-                default:
+                    guard let fresh else { continue }
+                    next = fresh
+                case .failure(let error):
                     var offline = previous
                     for i in offline.trees.indices {
                         offline.trees[i].unavailable =
                             "Cannot access this repository. Reconnect the disk or reopen its folder."
                     }
-                    update(offline)
-                    if force && !all, case .failure(let error) = result { failure = error.localizedDescription }
+                    if force && scope == .selected { failure = error.localizedDescription }
+                    guard offline != previous else { continue }
+                    next = offline
                 }
+                projects[index] = next
+                changed = true
+                if previous.defaultPath != next.defaultPath || previous.approvals != next.approvals { saveRoots = true }
             }
-            save()
+            needsFullRefresh = false
+            if changed { repositories = projects }
+            lastRefresh = Date()
+            if saveRoots { save() }
         }
     }
 
@@ -226,7 +334,7 @@ final class Library: ObservableObject {
 
     func pull(_ repo: Repository, into tree: Checkout) {
         guard tree.ready, !tree.detached,
-            let ref = repo.branches.first(where: { $0.name == tree.branch }),
+            let ref = repo.localBranch(tree.branch),
             !ref.upstreamRemote.isEmpty, ref.upstreamRef.hasPrefix("refs/heads/")
         else {
             failure = "Configure an upstream branch before pulling."
@@ -242,7 +350,7 @@ final class Library: ObservableObject {
             failure = "This worktree is unavailable."
             return
         }
-        guard let ref = repo.branches.first(where: { $0.name == (branch ?? tree.branch) }) else {
+        guard let ref = repo.localBranch(branch ?? tree.branch) else {
             failure = "Create a commit on a branch before pushing."
             return
         }
@@ -276,11 +384,11 @@ final class Library: ObservableObject {
     }
 
     func perform(_ cleanup: DetachedCleanup) {
-        guard !cleanup.candidates.isEmpty, beginOperation("Deleting clean detached worktrees…") else { return }
+        guard let first = cleanup.candidates.first, beginOperation("Deleting clean detached worktrees…") else { return }
         Task {
             let report = await cleanup.execute()
             working = false
-            refresh(all: true)
+            refresh(.containing(first.path))
             let summary = "Deleted \(report.removed) detached worktree\(report.removed == 1 ? "" : "s")."
             notify(summary)
             if !report.failures.isEmpty {
@@ -292,12 +400,20 @@ final class Library: ObservableObject {
     func perform(_ action: RepoAction, directPush: Bool = false) {
         guard beginOperation(action.progress) else { return }
         Task {
+            var destination: String?
+            defer {
+                working = false
+                if let destination {
+                    add([destination])
+                } else {
+                    refresh(.containing(action.tree.path))
+                }
+            }
             do {
                 var action = action
                 if directPush {
                     action.reviewedPush = try await action.automaticPushDestination()
                     guard action.reviewedPush != nil else {
-                        working = false
                         guard sheet == nil, !blockingDialog else {
                             notify("Push needs a destination. Finish this dialog, then push again.")
                             return
@@ -307,15 +423,11 @@ final class Library: ObservableObject {
                         return
                     }
                 }
-                let destination = try await action.execute()
-                working = false
-                if let destination { add([destination], selecting: destination) } else { refresh(all: true) }
+                destination = try await action.execute()
                 notify(action.success)
             } catch {
-                working = false
                 notify("\(action.kind.rawValue) failed · \(action.subject)")
                 failure = error.localizedDescription
-                refresh(all: true)
             }
         }
     }

@@ -60,7 +60,7 @@ struct ChangeSet {
 
     init(porcelain: String) throws {
         var files = [WorktreeChange]()
-        var records = porcelain.split(separator: "\0").makeIterator()
+        var records = porcelain.gitFields("\0", omittingEmpty: true).makeIterator()
         while let record = records.next() {
             if record.hasPrefix("# branch.oid ") {
                 let oid = String(record.dropFirst("# branch.oid ".count))
@@ -79,7 +79,7 @@ struct ChangeSet {
                 case "u": count = 10
                 default: throw ChangeFailure.incompleteStatus
                 }
-                let fields = record.split(separator: " ", maxSplits: count, omittingEmptySubsequences: false)
+                let fields = record.gitFields(" ", maxSplits: count)
                 guard fields.count == count + 1, fields[1].count == 2 else { throw ChangeFailure.incompleteStatus }
                 let path = String(fields[count])
                 let code = fields[1]
@@ -232,29 +232,35 @@ struct ChangesSnapshot: Identifiable {
         return operation == .rebase && pending?.amendHead == head
     }
 
-    static func read(at path: String) async throws -> ChangesSnapshot {
-        async let directory = Git.run(["rev-parse", "--absolute-git-dir"], at: path)
-        let status = try await Git.run(
+    private static func status(at path: String) async throws -> (Data, String) {
+        async let directory = Git.line(["rev-parse", "--absolute-git-dir"], at: path)
+        let data = try await Command.run(
+            "git",
             [
                 "status", "--porcelain=v2", "--branch", "--no-ahead-behind",
                 "--untracked-files=all", "-z",
             ], at: path)
-        let changes = try ChangeSet(porcelain: status)
+        return try await (data, directory)
+    }
+
+    static func read(at path: String) async throws -> ChangesSnapshot {
+        let (data, directory) = try await status(at: path)
+        let changes = try ChangeSet(porcelain: String(decoding: data, as: UTF8.self))
         var stamps: [Data: FileStamp] = [:]
         for file in changes.files where file.group != .staged {
             stamps[file.id] = FileStamp(path + "/" + file.path)
         }
-        let gitPath = try await directory
-        let pending = PendingOperation.read(
-            at: gitPath.hasSuffix("\n") ? String(gitPath.dropLast()) : gitPath, head: changes.head)
+        let pending = PendingOperation.read(at: directory, head: changes.head)
         return ChangesSnapshot(
-            path: path, changes: changes, pending: pending, rawStatus: Data(status.utf8), stamps: stamps)
+            path: path, changes: changes, pending: pending, rawStatus: data, stamps: stamps)
     }
 
     func verify(files: [WorktreeChange] = []) async throws {
-        let fresh = try await Self.read(at: path)
-        guard fresh.rawStatus == rawStatus, fresh.pending == pending,
-            files.allSatisfy({ stamps[$0.id] == fresh.stamps[$0.id] })
+        // Compare the full status bytes first. Only the requested working files
+        // need fresh metadata when their status codes have stayed the same.
+        let (data, directory) = try await Self.status(at: path)
+        guard data == rawStatus, PendingOperation.read(at: directory, head: changes.head) == pending,
+            files.allSatisfy({ $0.group == .staged || stamps[$0.id] == FileStamp(path + "/" + $0.path) })
         else {
             throw ChangeFailure.stale
         }

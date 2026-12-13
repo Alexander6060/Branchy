@@ -32,8 +32,9 @@ struct PatchRows {
     init(text: String, split: Bool, expanded: Bool) {
         let overLimit = !expanded && text.utf8.count > 1_048_576
         let visible = overLimit ? String(decoding: text.utf8.prefix(1_048_576), as: UTF8.self) : text
-        let all = PartialPatch(visible).lines
-        let limit = expanded ? all.count : min(1_500, all.count)
+        let previewLines = 1_500
+        let all = PartialPatch(visible, lineLimit: expanded ? .max : previewLines + 1).lines
+        let limit = expanded ? all.count : min(previewLines, all.count)
         truncated = overLimit || limit != all.count
         var hunk: Int?
         var old = 0

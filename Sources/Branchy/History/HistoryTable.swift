@@ -2,13 +2,13 @@ import SwiftUI
 
 struct HistoryTable<MenuContent: View>: View {
     let graph: HistoryGraph
+    let path: String
     let branch: String
     @Binding var selected: String?
     let canLoadMore: Bool
     var loadMore: () async -> Void
     var showDiff: (HistoryEntry) -> Void
     @ViewBuilder var actions: (HistoryEntry) -> MenuContent
-    @FocusState private var focused: Bool
 
     var body: some View {
         GeometryReader { geometry in
@@ -28,65 +28,174 @@ struct HistoryTable<MenuContent: View>: View {
         VStack(spacing: 0) {
             widths.header
             Divider()
-            ScrollViewReader { proxy in
-                List {
-                    ForEach(graph.rows) { row in
-                        HistoryTableRow(
-                            row: row, branch: branch, head: row.id == graph.tips.head,
-                            selected: row.id == selected, columns: widths
-                        )
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            selected = row.id
-                            focused = true
-                        }
-                        .simultaneousGesture(TapGesture(count: 2).onEnded { showDiff(row) })
-                        .accessibilityAction {
-                            selected = row.id
-                            focused = true
-                        }
-                        .contextMenu { actions(row) }
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    }
-                    if graph.more && canLoadMore {
-                        HStack {
-                            Spacer()
-                            ProgressView().controlSize(.small)
-                            Spacer()
-                        }
-                        .task(id: graph.rows.last?.id) { await loadMore() }
-                        .listRowSeparator(.hidden)
-                    }
-                }
-                .listStyle(.plain)
-                .contentMargins(.all, 0, for: .scrollContent)
-                .scrollContentBackground(.hidden)
-                .environment(\.defaultMinListRowHeight, 36)
-                .focused($focused)
-                .onKeyPress(.upArrow) { shift(-1) }
-                .onKeyPress(.downArrow) { shift(1) }
-                .onKeyPress(.return) {
-                    guard let entry = graph.entry(selected) else { return .ignored }
-                    showDiff(entry)
-                    return .handled
-                }
-                .onChange(of: selected, initial: true) { _, id in
-                    if let id { proxy.scrollTo(id) }
-                }
-            }
+            HistoryRows(history: self, widths: widths)
         }
-    }
-
-    private func shift(_ offset: Int) -> KeyPress.Result {
-        guard let next = graph.entry(selected, offset: offset) else { return .ignored }
-        selected = next.id
-        return .handled
     }
 }
 
-private struct HistoryColumns {
+// Every commit is 36 points tall. Let AppKit recycle visible rows without asking
+// SwiftUI for layout constraints on every scroll step.
+private struct HistoryRows<MenuContent: View>: NSViewRepresentable {
+    let history: HistoryTable<MenuContent>
+    let widths: HistoryColumns
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        let table = CommitTable()
+        table.headerView = nil
+        table.backgroundColor = .clear
+        table.style = .plain
+        table.rowHeight = 36
+        table.intercellSpacing = .zero
+        table.selectionHighlightStyle = .none
+        table.allowsEmptySelection = false
+        table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
+        table.autoresizingMask = [.width]
+        let column = NSTableColumn(identifier: .init("history"))
+        column.resizingMask = .autoresizingMask
+        column.width = widths.available
+        table.addTableColumn(column)
+        table.delegate = context.coordinator
+        table.dataSource = context.coordinator
+        table.target = context.coordinator
+        table.doubleAction = #selector(Coordinator.openDiff)
+        scroll.documentView = table
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        guard let table = scroll.documentView as? NSTableView else { return }
+        table.isEnabled = context.environment.isEnabled
+        if table.tableColumns[0].width != widths.available { table.tableColumns[0].width = widths.available }
+        context.coordinator.update(self, in: table)
+    }
+
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        coordinator.paging?.cancel()
+    }
+
+    @MainActor final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate {
+        private var source: HistoryRows
+        private var selected: String?
+        private var updating = false
+        var paging: Task<Void, Never>?
+        private var graph: HistoryGraph { source.history.graph }
+        private var more: Bool { graph.more && source.history.canLoadMore }
+
+        init(_ source: HistoryRows) { self.source = source }
+
+        func update(_ next: HistoryRows, in table: NSTableView) {
+            let moved = source.history.path != next.history.path
+            let reload =
+                graph.id != next.history.graph.id || source.widths != next.widths
+                || source.history.branch != next.history.branch
+            let count = graph.rows.count
+            let hadMore = more
+            updating = true
+            defer { updating = false }
+            if graph.id != next.history.graph.id || !next.history.canLoadMore {
+                paging?.cancel()
+                paging = nil
+            }
+            source = next
+            if reload {
+                table.reloadData()
+            } else if count != graph.rows.count || hadMore != more {
+                table.noteNumberOfRowsChanged()
+                if hadMore && count < graph.rows.count {
+                    table.reloadData(forRowIndexes: [count], columnIndexes: [0])
+                }
+            }
+            let previous = selected
+            selected = source.history.selected
+            if selected != previous || reload {
+                if let index = graph.index(of: selected) {
+                    table.selectRowIndexes([index], byExtendingSelection: false)
+                    if moved || previous != selected { table.scrollRowToVisible(index) }
+                } else {
+                    table.deselectAll(nil)
+                }
+                if !reload && previous != nil {
+                    let changed = [previous, selected].compactMap { graph.index(of: $0) }
+                    table.reloadData(forRowIndexes: IndexSet(changed), columnIndexes: [0])
+                }
+            }
+        }
+
+        func numberOfRows(in tableView: NSTableView) -> Int { graph.rows.count + (more ? 1 : 0) }
+
+        func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+            graph.rows.indices.contains(row)
+        }
+
+        func tableViewSelectionDidChange(_ notification: Notification) {
+            guard !updating, let table = notification.object as? NSTableView, table.isEnabled,
+                graph.rows.indices.contains(table.selectedRow)
+            else { return }
+            source.history.selected = graph.rows[table.selectedRow].id
+        }
+
+        @objc func openDiff(_ table: NSTableView) {
+            guard table.isEnabled, let entry = graph.entry(source.history.selected) else { return }
+            source.history.showDiff(entry)
+        }
+
+        func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row index: Int) -> NSView? {
+            guard graph.rows.indices.contains(index) else {
+                if more && paging == nil {
+                    let load = source.history.loadMore
+                    paging = Task { [weak self] in
+                        guard !Task.isCancelled else { return }
+                        await load()
+                        if !Task.isCancelled { self?.paging = nil }
+                    }
+                }
+                return NSHostingView(rootView: ProgressView().controlSize(.small).branchyChrome())
+            }
+            let row = graph.rows[index]
+            let history = source.history
+            let selection = history.$selected
+            let actions = history.actions
+            let content = HistoryTableRow(
+                row: row, branch: history.branch, head: row.id == graph.tips.head,
+                selected: row.id == history.selected, columns: source.widths
+            )
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+            .accessibilityAction { selection.wrappedValue = row.id }
+            .contextMenu { actions(row) }
+            return host(content, in: tableView)
+        }
+
+        private func host<Content: View>(_ content: Content, in table: NSTableView) -> NSView {
+            let id = NSUserInterfaceItemIdentifier("commit")
+            if let cell = table.makeView(withIdentifier: id, owner: nil) as? NSHostingView<Content> {
+                cell.rootView = content
+                return cell
+            }
+            let cell = NSHostingView(rootView: content)
+            cell.sizingOptions = []
+            cell.identifier = id
+            return cell
+        }
+    }
+}
+
+private final class CommitTable: NSTableView {
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 36 || event.keyCode == 76 {
+            sendAction(doubleAction, to: target)
+        } else {
+            super.keyDown(with: event)
+        }
+    }
+}
+
+private struct HistoryColumns: Equatable {
     let available: CGFloat
     let lanes: Int
     let graph: CGFloat
