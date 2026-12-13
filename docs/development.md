@@ -39,6 +39,21 @@ The [publish workflow](../.github/workflows/updates.yml) downloads the latest st
 
 Run `Scripts/package.sh` followed by `Scripts/test-updates.sh` to exercise signing and rejection cases locally with a temporary key. Neither command publishes. Forks should change the bundle ID, feed URL, repository links and signing key before distributing their own builds.
 
+## Landing page
+
+The [website](../web) uses TypeScript, Vite and Three.js. The Swift app builds independently. Run these commands from the repository root with Node.js 24 and npm.
+
+```sh
+npm ci --prefix web
+npm run dev --prefix web
+```
+
+`npm run build --prefix web` checks the types and writes the site to `web/dist`. Vite reads the version from `appcast.xml` and reuses the artwork in `docs/brand` and `docs/screenshots`. Treat `web/public` as generated output.
+
+The [website workflow](../.github/workflows/website.yml) deploys [branchy-mac.vercel.app](https://branchy-mac.vercel.app) on pushes to `main` and after the signed update workflow publishes the release feed. Vercel builds from the repository root using [vercel.json](../vercel.json).
+
+GitHub Actions uses the `production` environment and the repository variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Vercel's `branchy-main` OIDC policy grants this workflow short-lived deployment access to `branchy-mac`. Update the policy if you rename the repository, workflow file or branch.
+
 ## Design checks
 
 The optional project Codex hooks run when Impeccable is installed or linked at `.agents/skills/impeccable`. Local links and hook consent stay outside Git. Review the packaged Mac app against the [design guide](../DESIGN.md). The web checks do not inspect SwiftUI.

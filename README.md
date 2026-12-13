@@ -4,7 +4,7 @@
 
 A native macOS Git client for developers working across multiple repositories and worktrees. Jump from a half-finished feature to a hotfix and back. Each worktree keeps its own files, staged changes and commit draft.
 
-[Download for macOS](https://github.com/Alexander6060/Branchy/releases/latest) · [User guide](docs/guide.md) · [Build from source](#build-from-source)
+[Website](https://branchy-mac.vercel.app) · [Download for macOS](https://github.com/Alexander6060/Branchy/releases/latest) · [User guide](docs/guide.md) · [Build from source](#build-from-source)
 
 ![Branchy showing three repositories, the Atlas commit graph and details of the selected commit](docs/screenshots/history.png)
 

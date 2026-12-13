@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T04:10:20.509Z",
+  "title": "Design System: Branchy website",
+  "extensions": {
+    "colorMeta": {
+      "mint": {
+        "role": "primary",
+        "displayName": "Mint",
+        "canonical": "#53ebbb",
+        "tonalRamp": [
+          "oklch(15% 0.1457 168.2)",
+          "oklch(26% 0.1457 168.2)",
+          "oklch(38% 0.1457 168.2)",
+          "oklch(49% 0.1457 168.2)",
+          "oklch(61% 0.1457 168.2)",
+          "oklch(72% 0.1457 168.2)",
+          "oklch(84% 0.1457 168.2)",
+          "oklch(95% 0.1457 168.2)"
+        ]
+      },
+      "petrol": {
+        "role": "neutral",
+        "displayName": "Petrol",
+        "canonical": "#0d2828",
+        "tonalRamp": [
+          "oklch(15% 0.0327 195.3)",
+          "oklch(26% 0.0327 195.3)",
+          "oklch(38% 0.0327 195.3)",
+          "oklch(49% 0.0327 195.3)",
+          "oklch(61% 0.0327 195.3)",
+          "oklch(72% 0.0327 195.3)",
+          "oklch(84% 0.0327 195.3)",
+          "oklch(95% 0.0327 195.3)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Page background",
+        "canonical": "#060f10",
+        "tonalRamp": [
+          "oklch(15% 0.0145 204.2)",
+          "oklch(26% 0.0145 204.2)",
+          "oklch(38% 0.0145 204.2)",
+          "oklch(49% 0.0145 204.2)",
+          "oklch(61% 0.0145 204.2)",
+          "oklch(72% 0.0145 204.2)",
+          "oklch(84% 0.0145 204.2)",
+          "oklch(95% 0.0145 204.2)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Main text",
+        "canonical": "#f3faf8",
+        "tonalRamp": [
+          "oklch(15% 0.0078 177.3)",
+          "oklch(26% 0.0078 177.3)",
+          "oklch(38% 0.0078 177.3)",
+          "oklch(49% 0.0078 177.3)",
+          "oklch(61% 0.0078 177.3)",
+          "oklch(72% 0.0078 177.3)",
+          "oklch(84% 0.0078 177.3)",
+          "oklch(95% 0.0078 177.3)"
+        ]
+      },
+      "detail": {
+        "role": "neutral",
+        "displayName": "Supporting text",
+        "canonical": "#b7c8c6",
+        "tonalRamp": [
+          "oklch(15% 0.0187 188.3)",
+          "oklch(26% 0.0187 188.3)",
+          "oklch(38% 0.0187 188.3)",
+          "oklch(49% 0.0187 188.3)",
+          "oklch(61% 0.0187 188.3)",
+          "oklch(72% 0.0187 188.3)",
+          "oklch(84% 0.0187 188.3)",
+          "oklch(95% 0.0187 188.3)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "#d0fff61c",
+        "tonalRamp": [
+          "oklch(15% 0.0493 182.3 / 0.110)",
+          "oklch(26% 0.0493 182.3 / 0.110)",
+          "oklch(38% 0.0493 182.3 / 0.110)",
+          "oklch(49% 0.0493 182.3 / 0.110)",
+          "oklch(61% 0.0493 182.3 / 0.110)",
+          "oklch(72% 0.0493 182.3 / 0.110)",
+          "oklch(84% 0.0493 182.3 / 0.110)",
+          "oklch(95% 0.0493 182.3 / 0.110)"
+        ]
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Selected row",
+        "canonical": "#18423c",
+        "tonalRamp": [
+          "oklch(15% 0.0479 182.7)",
+          "oklch(26% 0.0479 182.7)",
+          "oklch(38% 0.0479 182.7)",
+          "oklch(49% 0.0479 182.7)",
+          "oklch(61% 0.0479 182.7)",
+          "oklch(72% 0.0479 182.7)",
+          "oklch(84% 0.0479 182.7)",
+          "oklch(95% 0.0479 182.7)"
+        ]
+      },
+      "download-ink": {
+        "role": "neutral",
+        "displayName": "Download label",
+        "canonical": "#05221c",
+        "tonalRamp": [
+          "oklch(15% 0.0367 176.7)",
+          "oklch(26% 0.0367 176.7)",
+          "oklch(38% 0.0367 176.7)",
+          "oklch(49% 0.0367 176.7)",
+          "oklch(61% 0.0367 176.7)",
+          "oklch(72% 0.0367 176.7)",
+          "oklch(84% 0.0367 176.7)",
+          "oklch(95% 0.0367 176.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Main heading"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Supporting copy and captions"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation and footer links"
+      }
+    },
+    "shadows": [
+      {
+        "name": "window",
+        "value": "inset 0 0 0 1px #ddfffa36, 0 28px 75px #0006",
+        "purpose": "Separate the screenshot from the graph."
+      }
+    ],
+    "motion": [
+      {
+        "name": "download",
+        "value": "background-color 160ms, transform 160ms",
+        "purpose": "Lighten and lift the download link on hover."
+      },
+      {
+        "name": "expand",
+        "value": "opacity 180ms",
+        "purpose": "Reveal the enlarge control on hover or keyboard focus."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "hide-branch-labels",
+        "value": "960px"
+      },
+      {
+        "name": "single-column",
+        "value": "760px"
+      },
+      {
+        "name": "show-enlarge",
+        "value": "560px"
+      },
+      {
+        "name": "text-only-views",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Download",
+      "kind": "button",
+      "refersTo": "download",
+      "description": "Download the universal Mac build.",
+      "html": "<a class=\"ds-download\" href=\"https://github.com/Alexander6060/Branchy/releases/latest/download/Branchy-macOS-universal.zip\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" stroke=\"none\" d=\"M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701\"/></svg>Download for macOS </a>",
+      "css": ".ds-download {display:inline-flex; align-items:center; justify-content:center; font-family:system-ui, sans-serif; text-decoration:none; gap: 10px; min-height: 55px; padding: 0 25px; font-size: 1.0625rem; font-weight: 620; letter-spacing: -0.018em; color: #05221c; background: var(--mint, #53ebbb); border-radius: 11px; transition: background-color 160ms, transform 160ms; } .ds-download:hover {background:#82f6d1;transform:translateY(-2px)} .ds-download:active {transform:translateY(1px)} .ds-download:focus-visible {outline: 2px solid var(--mint, #53ebbb); outline-offset: 5px;} .ds-download svg {width:1.27em;height:1.27em} @media(prefers-reduced-motion:reduce){.ds-download{transition:none}}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Jump to a section or open the guide.",
+      "html": "<nav class=\"ds-navigation\" aria-label=\"Main\"><a href=\"#features\">Features</a><a href=\"#faq\">FAQ</a><a href=\"https://github.com/Alexander6060/Branchy/blob/main/docs/guide.md\">Guide <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 19 19 5M6 5h13v13\"/></svg></a></nav>",
+      "css": ".ds-navigation {display:inline-flex; align-items:center; justify-content:center; font-family:system-ui, sans-serif; gap:36px} .ds-navigation a {display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:44px; text-decoration:none; font-size:.9375rem; font-weight:500; color:#c6d4d1} .ds-navigation a:hover {color:var(--mint, #53ebbb)} .ds-navigation a:focus-visible {outline: 2px solid var(--mint, #53ebbb); outline-offset: 5px;} .ds-navigation svg {width:1.2em; height:1.2em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round} .ds-navigation svg {width:.87em;opacity:.8}"
+    },
+    {
+      "name": "App views",
+      "kind": "button",
+      "refersTo": "view-selected",
+      "description": "Select a screenshot in the same frame.",
+      "html": "<div class=\"ds-views\" role=\"group\" aria-label=\"App view\"><button aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 2H5v20h14V7zM13 2v6h6M9 11h4m-2-2v4m-2 4h5\"/></svg>Changes</button><button aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v6l4 2\"/></svg>History</button><button aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"5\" r=\"2.6\"/><circle cx=\"6\" cy=\"19\" r=\"2.6\"/><circle cx=\"18\" cy=\"5\" r=\"2.6\"/><path d=\"M6 8v8m12-8c0 7-12 2-12 8\"/></svg>Worktrees</button></div>",
+      "css": ".ds-views {display:inline-flex; align-items:center; justify-content:center; padding:4px;gap:3px;border-radius:11px;background:#101c1e} .ds-views button {display:inline-flex; align-items:center; justify-content:center; font-family:system-ui, sans-serif; background:none;border:0;cursor:pointer;min-height:40px;gap:8px;padding:0 17px;border-radius:8px;color:var(--detail, #b7c8c6);font-size:.9375rem;font-weight:520} .ds-views [aria-pressed=\"false\"]:hover {background:#d7fffa0a} .ds-views [aria-pressed=\"true\"] {color:var(--mint, #53ebbb);background:#18423c} .ds-views button:focus-visible {outline: 2px solid var(--mint, #53ebbb); outline-offset: 5px;} .ds-views svg {width:1.2em; height:1.2em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round}"
+    },
+    {
+      "name": "Worktrees",
+      "kind": "card",
+      "refersTo": "worktree-example",
+      "description": "Show each branch above its folder with a ring on the active row.",
+      "html": "<div class=\"ds-example\"><div class=\"ds-trees\" role=\"group\" aria-label=\"Example worktrees\"><button aria-pressed=\"true\"><span>feature/search<small>~/Branchy Demo/Atlas</small></span><small>4 changed</small></button><button aria-pressed=\"false\"><span>fix/sync<small>~/Branchy Demo/Atlas-sync</small></span><small>Clean</small></button></div></div>",
+      "css": ".ds-example {font-family:system-ui, sans-serif; color:var(--text, #f3faf8)} .ds-trees button {font:inherit;color:inherit;background:none;border:0;cursor:pointer} .ds-example { background: var(--petrol, #0d2828); border: 1px solid var(--line, #d0fff61c); padding: 22px; border-radius: 16px; min-width: 0; } .ds-trees { position: relative; } .ds-trees::before { content: ''; width: 1px; position: absolute; left: 21px; top: 25%; height: 50%; background: #81bdbb7a; } .ds-trees button { width: 100%; padding: 13px 15px 13px 42px; display: flex; align-items: center; justify-content: space-between; text-align: left; border-radius: 8px; position: relative; font-weight: 560; } .ds-trees button::before { content: ''; position: absolute; left: 18px; border-radius: 50%; width: 7px; height: 7px; background: currentColor; } .ds-trees [aria-pressed=\"true\"]::before { outline: 1px solid; outline-offset: 4px; } .ds-trees small { display: block; color: var(--detail, #b7c8c6); font-size: 0.8125rem; font-weight: 400; } .ds-trees [aria-pressed=\"true\"] small { color: #ceeee6; } .ds-trees span small { margin-top: 5px; } .ds-trees [aria-pressed=\"false\"]:hover {background:#d7fffa0a} .ds-trees [aria-pressed=\"true\"] {color:var(--mint, #53ebbb);background:#18423c} .ds-trees button:focus-visible {outline: 2px solid var(--mint, #53ebbb); outline-offset: 5px;}"
+    },
+    {
+      "name": "Commit summary",
+      "kind": "input",
+      "refersTo": "draft",
+      "description": "Edit the current worktree's draft.",
+      "html": "<div class=\"ds-example\"><label for=\"ds-draft\">Commit summary</label><input type=\"text\" id=\"ds-draft\" value=\"Rank saved places by distance\" placeholder=\"Write a commit summary\" maxlength=\"72\" autocomplete=\"off\" /></div>",
+      "css": ".ds-example {font-family:system-ui, sans-serif; color:var(--text, #f3faf8); background:var(--petrol, #0d2828);border:1px solid var(--line, #d0fff61c);padding:22px;border-radius:16px} .ds-example input {font:inherit;color:inherit;caret-color:var(--mint, #53ebbb);box-sizing:border-box} .ds-example label { display: block; margin: 20px 0 9px; font-size: 0.875rem; color: var(--detail, #b7c8c6); } .ds-example input { width: 100%; padding: 12px; background: #091b1b; border: 1px solid #b8ede42b; border-radius: 7px; } .ds-example input::placeholder { color: #a0b6b2; } .ds-example input:focus-visible {outline: 2px solid var(--mint, #53ebbb); outline-offset: 5px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Junction",
+    "overview": "The website borrows the split B and Git lanes from the [Mac app](../DESIGN.md). The lanes pass behind the app window. Keep the centre clear for the heading and download link.",
+    "keyCharacteristics": [
+      "Ringed branch tips on mint and indigo lanes",
+      "A single frame for the Atlas screenshots"
+    ],
+    "rules": [
+      {
+        "name": "The fixed tip rule",
+        "body": "Keep branch tips aligned with their labels as the strands tilt with the pointer.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the version and Mac requirements next to the first download."
+    ],
+    "donts": [
+      "Don't let the decorative graph intercept clicks or taps."
+    ]
+  }
+}

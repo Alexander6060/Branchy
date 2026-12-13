@@ -8,3 +8,9 @@ dist/
 .agents/skills/impeccable
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+
+web/node_modules/
+web/public/
+.impeccable/review/
+.vercel
+.env*

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#060f10" />
+    <title>Branchy | Git in parallel. A native Git client for macOS</title>
+    <meta name="description" content="Switch between Git worktrees on your Mac without stashing changes or losing your commit draft. Branchy is free and open source." />
+    <meta property="og:title" content="Branchy | Git in parallel." />
+    <meta property="og:description" content="A native Git client for macOS that keeps your worktrees, staged changes and commit drafts together." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://raw.githubusercontent.com/Alexander6060/Branchy/main/docs/screenshots/changes.png" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body id="top">
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+      <symbol id="mark" viewBox="13 10 68 76"><path fill="currentColor" stroke="none" d="{{mark}}"/></symbol>
+      <symbol id="apple" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="{{apple}}"/>
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="{{github}}"/>
+      </symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.6"/><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="5" r="2.6"/><path d="M6 8v8m12-8c0 7-12 2-12 8"/></symbol>
+      <symbol id="diff" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7zM13 2v6h6M9 11h4m-2-2v4m-2 4h5"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v6l4 2"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    </svg>
+
+    <header class="wrap">
+      <a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Branchy</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Alexander6060/Branchy/blob/main/docs/guide.md">Guide <svg aria-hidden="true"><use href="#external"/></svg></a>
+      </nav>
+      <a class="github" href="https://github.com/Alexander6060/Branchy"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="headline">
+        <div class="art" aria-hidden="true">
+          <canvas></canvas>
+          <span class="tip search"><svg><use href="#branch"/></svg>feature/search</span>
+          <span class="tip main"><svg><use href="#branch"/></svg>main</span>
+        </div>
+        <h1 id="headline">Git in <span>parallel.</span></h1>
+        <p>A native Git client for macOS. Switch between worktrees without losing your staged changes or commit drafts.</p>
+        <a class="download" href="https://github.com/Alexander6060/Branchy/releases/latest/download/Branchy-macOS-universal.zip">
+          <svg aria-hidden="true"><use href="#apple"/></svg>Download for macOS
+        </a>
+        <div class="requirements">
+          <a href="https://github.com/Alexander6060/Branchy/releases/latest">v{{version}}</a>
+          <span>macOS 14+</span><span>Apple Silicon &amp; Intel</span>
+        </div>
+      </section>
+
+      <section class="tour wrap" id="features" aria-label="Explore Branchy">
+        <div class="window">
+          <a href="/screenshots/changes.png" class="preview" aria-label="Enlarge Changes screenshot">
+            <img src="/screenshots/changes.png" width="2440" height="1428" alt="Branchy in dark mode with a staged diff in Search.swift and a draft commit for feature/search" fetchpriority="high" />
+            <span class="expand"><svg aria-hidden="true"><use href="#expand"/></svg></span>
+          </a>
+        </div>
+        <div class="views" role="group" aria-label="App view">
+          <button aria-pressed="true" data-view="changes"><svg aria-hidden="true"><use href="#diff"/></svg>Changes</button>
+          <button aria-pressed="false" data-view="history"><svg aria-hidden="true"><use href="#clock"/></svg>History</button>
+          <button aria-pressed="false" data-view="worktrees"><svg aria-hidden="true"><use href="#branch"/></svg>Worktrees</button>
+        </div>
+        <div class="caption" aria-live="polite">
+          <p id="changes">Stage individual lines, whole hunks or entire files. Compare changes side by side or in a unified diff.</p>
+          <p id="history" hidden>Follow a branch through the commit graph. Compare two commits or trace a line back to its author.</p>
+          <p id="worktrees" hidden>See which folder holds each branch. Open a worktree or create one without touching your current checkout.</p>
+        </div>
+      </section>
+
+      <section class="switcher wrap" aria-labelledby="switch-heading">
+        <div>
+          <h2 id="switch-heading">A hotfix can't wait.<br><span>Your draft can.</span></h2>
+          <p>Give the fix its own worktree. Press <kbd>⌘K</kbd> in Branchy to jump back to your feature, right down to the commit message you left half-written.</p>
+          <p>Try editing the draft here, then switch worktrees.</p>
+        </div>
+        <div class="example">
+          <div class="trees" role="group" aria-label="Example worktrees">
+            <button aria-pressed="true" data-draft="Rank saved places by distance">
+              <span>feature/search<small>~/Branchy Demo/Atlas</small></span> <small>4 changed</small>
+            </button>
+            <button aria-pressed="false" data-draft="">
+              <span>fix/sync<small>~/Branchy Demo/Atlas-sync</small></span> <small>Clean</small>
+            </button>
+          </div>
+          <label for="draft">Commit summary</label>
+          <input type="text" id="draft" value="Rank saved places by distance" placeholder="Write a commit summary" maxlength="72" autocomplete="off" />
+        </div>
+      </section>
+
+      <section class="faq wrap" id="faq" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Questions</h2>
+        <div>
+          <details>
+            <summary>What do I need to run Branchy?</summary>
+            <p>A Mac running macOS 14 or later with Git installed. The same download works on Apple Silicon and Intel. Unzip the file and move Branchy to Applications.</p>
+          </details>
+          <details>
+            <summary>What if macOS blocks the download?</summary>
+            <p>Branchy {{version}} uses an ad hoc signature and hasn't been notarised by Apple. If macOS blocks it, you can <a href="https://github.com/Alexander6060/Branchy#build-from-source">build the app from source</a> with Xcode.</p>
+          </details>
+          <details>
+            <summary>Do I need a GitHub account?</summary>
+            <p>No. Branchy uses the Git installation and credentials on your Mac. You can work with other Git hosts or keep a repository entirely local.</p>
+          </details>
+          <details>
+            <summary>Is Branchy free?</summary>
+            <p>Yes. The app is free and open source under the <a href="https://github.com/Alexander6060/Branchy/blob/main/LICENSE">MIT licence</a>.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="closing" aria-label="Download Branchy">
+        <h2>Get Branchy for Mac.</h2>
+        <a class="download" href="https://github.com/Alexander6060/Branchy/releases/latest/download/Branchy-macOS-universal.zip">
+          <svg aria-hidden="true"><use href="#apple"/></svg>Download for macOS
+        </a>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Branchy</a>
+      <a href="https://github.com/Alexander6060/Branchy/blob/main/docs/guide.md">Guide</a>
+      <a href="https://github.com/Alexander6060/Branchy/releases">Releases</a>
+      <a href="https://github.com/Alexander6060/Branchy">GitHub</a>
+    </footer>
+
+    <dialog aria-label="Full size Branchy screenshot">
+      <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+      <div></div>
+    </dialog>
+  </body>
+</html>

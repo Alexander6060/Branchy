@@ -1,0 +1,16 @@
+*
+!vercel.json
+!appcast.xml
+!docs
+!docs/brand
+!docs/brand/branchy-icon.svg
+!docs/brand/branchy-menu.svg
+!docs/screenshots
+!docs/screenshots/*.png
+!web
+!web/index.html
+!web/package*.json
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src
+!web/src/**
