@@ -5,27 +5,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <title>Branchy</title>
     <sparkle:bundleIdentifier>io.github.alexander6060.Branchy</sparkle:bundleIdentifier>
     <item>
-      <title>Branchy 0.2.0</title>
-      <sparkle:version>2</sparkle:version>
-      <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+      <title>Branchy 0.2.1</title>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description sparkle:format="plain-text">Branchy 0.2.0 adds one-click cleanup for detached worktrees and signed automatic updates.
+      <description sparkle:format="plain-text">Branchy 0.2.1 opens your selected worktree sooner, scrolls through long histories more smoothly and uses less CPU while idle.
 
-Detached worktrees
-- Expand Detached worktrees in the sidebar, Quick Actions, ⌘K or Repository → Worktrees. You can also search for a folder directly.
-- Click the trash button to delete one clean detached checkout. To clean up a repository, expand the group in Repository → Worktrees and choose Delete all clean. This includes the current checkout if it qualifies.
-- Both actions run without a confirmation dialog. Branchy saves each removed tip in Recovery and protects the primary checkout, locked folders, local and ignored files, and operations such as git bisect.
+- On launch, Branchy shows the history of your last worktree while the other repositories open.
+- History keeps your filters and selected commit when you switch between linked worktrees. If you pick another branch while history loads, Branchy follows your latest choice.
+- Branch search and large change lists load faster. Branchy limits how much of a large diff it keeps in memory until you ask for the full diff.
+- Automatic refresh uses file changes to decide which repositories to check. Excluded worktrees no longer trigger repeated Git checks.
 
-Upgrading from 0.1.0
-Quit Branchy with ⌘Q, unzip Branchy-macOS-universal.zip and replace Branchy.app in Applications. Your repositories, preferences and drafts stay in place.
+In Branchy 0.2.0, choose Branchy → Check for Updates… to install this release. For a fresh install or an upgrade from 0.1.0, unzip Branchy-macOS-universal.zip and move Branchy.app to Applications.
 
-Starting with this version, Branchy checks for signed updates daily and installs them on quit. You can change these defaults in Settings → Updates.
-
-The universal app supports Apple Silicon and Intel Macs running macOS 14 or later with Git installed. This build is ad hoc signed and has no Apple notarization. If macOS blocks the download, see the README for local build instructions.</description>
-      <enclosure url="https://github.com/Alexander6060/Branchy/releases/download/v0.2.0/Branchy-macOS-universal.zip" length="5454669" type="application/octet-stream" sparkle:edSignature="KOdpmMnUO0zo/3fVSPNVTXeEhzbJxBv0ZEsXWFViZosaKnfw41s3PT8wuuaAP14vmWbU2LUrXEmTrWi3dN1wBg=="></enclosure>
+Requires macOS 14 or later and Git. The universal app runs on Apple Silicon and Intel Macs. The Sparkle update is signed. The app uses an ad hoc signature and has no Apple notarisation.</description>
+      <enclosure url="https://github.com/Alexander6060/Branchy/releases/download/v0.2.1/Branchy-macOS-universal.zip" length="5602489" type="application/octet-stream" sparkle:edSignature="6XeAAVWkgUrtw1oF5zFzyotP5v3I9g7cNH+AgLI32OhXXRfM8WsS5nwaFi+9B5kyFDAUkY+A57tVoTqSqxR6CA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: QrFaJD3KmftpcWjz+Uy66RKi7c6NSh3N6mLYB5VJ3DgxZZl8l3qdVG8s9ZW9zRNfIAbut7+y1xDBxTfkQZu5Bw==
-length: 2351
+edSignature: Aiq5WH2KeaoXwaewHL5l9gtyFLDJ5LtuiyBbXlZIooq4OWr7T1rmRJPc41EvP/0EOETjbf9+BnN9CX4fstMtBg==
+length: 2185
 -->
